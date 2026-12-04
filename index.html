@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calculadora y Registro Freelance USD → Binance P2P (ARS)</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22><g fill=%22%23f782b1%22><circle cx=%2212%22 cy=%226.3%22 r=%223.2%22/><circle cx=%2217.4%22 cy=%2210.2%22 r=%223.2%22/><circle cx=%2215.3%22 cy=%2216.6%22 r=%223.2%22/><circle cx=%228.7%22 cy=%2216.6%22 r=%223.2%22/><circle cx=%226.6%22 cy=%2210.2%22 r=%223.2%22/></g><circle cx=%2212%22 cy=%2212%22 r=%222.6%22 fill=%22%23ffd36b%22/></svg>"><text y=%22.9em%22 font-size=%2290%22>🌸</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fredoka:wght@500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<style>
+:root{--bg1:#ffe3f0;--bg2:#efe3ff;--bg3:#e0f3ff;--card:rgba(255,255,255,.78);--ink:#5a2a44;--mute:#a56c88;--pink:#f782b1;--pink2:#ffe0ee;--line:#ffcde1;--ok:#3fb68b;--warn:#e39a2c;--sh:0 10px 30px rgba(247,130,177,.25);--inp:#fff7fb}
+:root[data-theme=dark]{--bg1:#2a1426;--bg2:#1d1632;--bg3:#12202e;--card:rgba(52,28,46,.78);--ink:#ffe6f1;--mute:#d3a0bb;--pink2:#4a2440;--line:#6e3a5a;--sh:0 10px 30px rgba(0,0,0,.35);--inp:#2a1626}
+*{box-sizing:border-box}
+html{background:linear-gradient(160deg,var(--bg1),var(--bg2) 55%,var(--bg3));background-attachment:fixed}
+body{margin:0;min-height:100vh;font-family:Inter,system-ui,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;position:relative;overflow-x:hidden}
+.sp{position:fixed;pointer-events:none;opacity:.55;animation:fl 6s ease-in-out infinite;z-index:0}
+@keyframes fl{50%{transform:translateY(-14px) rotate(12deg)}}
+.wrap{max-width:980px;margin:0 auto;padding:18px 14px 70px;position:relative;z-index:1}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0 20px;padding:16px 18px;border-radius:28px;background:linear-gradient(120deg,#ff9fc4,#f782b1 50%,#c9a4ff);color:#fff;box-shadow:var(--sh)}
+h1{font-family:Fredoka,Inter,sans-serif;font-size:clamp(1.25rem,5vw,1.9rem);margin:0;font-weight:600;line-height:1.15;text-shadow:0 2px 0 rgba(0,0,0,.08)}
+h1 small{display:block;font-family:Inter,sans-serif;font-size:.74rem;color:#fff;opacity:.92;font-weight:500;margin-top:5px;text-shadow:none}
+.card{background:var(--card);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:2px solid #fff8;border-radius:28px;padding:0 18px 18px;box-shadow:var(--sh);margin-bottom:20px;overflow:hidden}
+.card::before{content:"";display:block;height:30px;margin:0 -18px 14px;background:linear-gradient(90deg,var(--pink2),var(--bg2));border-bottom:2px dashed var(--line);background-image:radial-gradient(circle,#ff8fb8 5px,transparent 5.5px),radial-gradient(circle,#ffc46b 5px,transparent 5.5px),radial-gradient(circle,#8fe0b5 5px,transparent 5.5px),linear-gradient(90deg,var(--pink2),var(--bg2));background-repeat:no-repeat;background-position:16px 50%,34px 50%,52px 50%,0 0}
+h2{font-family:Fredoka,Inter,sans-serif;font-size:1.15rem;margin:0 0 14px;font-weight:600;color:var(--pink)}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+label{display:block;font-size:.72rem;font-weight:700;color:var(--mute);margin:0 0 5px 6px}
+input,select{width:100%;font:inherit;font-size:.95rem;padding:11px 16px;border-radius:999px;border:2px solid var(--line);background:var(--inp);color:var(--ink);font-variant-numeric:tabular-nums;transition:.15s}
+input:focus,select:focus{outline:none;border-color:var(--pink);box-shadow:0 0 0 4px rgba(247,130,177,.22)}
+button{font:inherit;font-weight:700;font-size:.85rem;cursor:pointer;border:0;background:linear-gradient(135deg,#ff9cc3,#f782b1);color:#fff;padding:11px 18px;border-radius:999px;box-shadow:0 5px 14px rgba(247,130,177,.45);transition:.15s}
+button:hover{transform:translateY(-2px)}
+button:active{transform:scale(.96)}
+button.ghost{background:var(--inp);color:var(--pink);box-shadow:inset 0 0 0 2px var(--line)}
+button.sm{padding:6px 11px;font-size:.78rem}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.tabs{display:flex;gap:6px;margin-bottom:18px;padding:6px;background:var(--card);border-radius:999px;box-shadow:var(--sh)}
+.tabs button{flex:1;box-shadow:none}
+.tabs button:not(.on){background:transparent;color:var(--mute)}
+.stat{background:linear-gradient(145deg,var(--inp),var(--pink2));border-radius:22px;padding:14px;border:2px solid #fff9;box-shadow:0 4px 12px rgba(247,130,177,.15)}
+.stat b{display:block;font-family:Fredoka,Inter,sans-serif;font-size:1.3rem;font-weight:600;margin-top:3px;word-break:break-word}
+.stat span{font-size:.72rem;font-weight:700;color:var(--mute)}
+.stat i{display:block;font-style:normal;font-size:.72rem;color:var(--mute);margin-top:3px}
+.bar{height:20px;background:var(--pink2);border-radius:999px;overflow:hidden;margin:16px 0 8px;box-shadow:inset 0 2px 5px rgba(247,130,177,.25)}
+.bar div{height:100%;border-radius:999px;background:linear-gradient(90deg,#ffb3d1,#f782b1,#c9a4ff);transition:width .5s;min-width:0}
+.note{font-size:.78rem;color:var(--mute)}
+.warn{color:var(--warn);font-weight:700}
+.tw{overflow-x:auto;border-radius:18px}
+table{width:100%;border-collapse:separate;border-spacing:0 6px;font-size:.85rem;min-width:660px}
+th{text-align:left;font-size:.7rem;color:var(--mute);padding:6px 10px}
+td{padding:11px 10px;background:var(--inp);white-space:nowrap}
+td:first-child{border-radius:16px 0 0 16px}td:last-child{border-radius:0 16px 16px 0}
+td.n,th.n{text-align:right}
+.pill{font-size:.7rem;font-weight:700;padding:4px 11px;border-radius:999px}
+.pill.ok{background:#d6f5e9;color:#17795a}.pill.pe{background:#ffeccb;color:#9a6200}
+.hide{display:none}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,#ff9cc3,#c9a4ff);color:#fff;padding:11px 20px;border-radius:999px;font-weight:700;font-size:.85rem;opacity:0;pointer-events:none;transition:opacity .3s;z-index:9;box-shadow:var(--sh)}
+#toast.on{opacity:1}
+@media(max-width:520px){.card{padding:0 13px 14px}.card::before{margin:0 -13px 12px}}
+.ic{width:1.45em;height:1.45em;vertical-align:-.22em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button .ic{margin-right:5px;vertical-align:-.25em}
+h2 .ic,h1 .ic{margin-right:6px}
+.stat span .ic{margin-right:4px}
+.sp .ic{width:1em;height:1em}
+button.sm .ic{margin:0}
+.drop{display:flex;flex-direction:column;align-items:center;gap:6px;padding:24px 16px;border:2px dashed var(--pink);border-radius:24px;background:var(--inp);cursor:pointer;text-align:center;transition:.15s}
+.drop:hover,.drop.on{background:var(--pink2);transform:translateY(-2px)}
+#capimg{max-width:100%;max-height:220px;border-radius:16px;border:2px solid var(--line);margin:14px 0 4px;display:block}
+.mini{display:flex;gap:6px}
+
+/* ===== Responsive ===== */
+html{-webkit-text-size-adjust:100%}
+.wrap{max-width:1040px;padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right));padding-bottom:max(70px,env(safe-area-inset-bottom))}
+input[type=date],input[type=month]{min-width:0;-webkit-appearance:none;appearance:none;min-height:46px}
+.stat b,td,.note{overflow-wrap:anywhere}
+img{max-width:100%}
+#toast{max-width:90vw;text-align:center}
+@media(min-width:900px){.grid{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}}
+@media(max-width:680px){
+  header{padding:14px;border-radius:24px;margin-bottom:16px}
+  .grid{grid-template-columns:repeat(2,1fr);gap:10px}
+  .grid>*:last-child:nth-child(odd){grid-column:1/-1}
+  input,select{font-size:16px;min-height:46px}
+  button{min-height:44px}
+  .row>button{flex:1 1 auto}
+  .stat{padding:12px}.stat b{font-size:1.1rem}
+  .card{border-radius:24px;margin-bottom:16px}
+  .tw{overflow:visible}
+  table,thead,tbody,tr,td{display:block;min-width:0}
+  thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  table{border-spacing:0}
+  tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;background:var(--inp);border:2px solid var(--line);border-radius:22px;padding:14px;margin-bottom:12px}
+  td{padding:0;background:none;white-space:normal;text-align:left!important;border-radius:0!important}
+  td[data-label]::before{content:attr(data-label);display:block;font-size:.66rem;font-weight:700;color:var(--mute);margin-bottom:2px}
+  td[data-label=Nota],td.act{grid-column:1/-1}
+  td.act{display:flex;gap:10px;justify-content:flex-end}
+  td.act button{flex:1}
+  td[colspan]{grid-column:1/-1;text-align:center!important}
+  .drop{padding:20px 12px}
+  .sp{opacity:.35}
+}
+@media(max-width:380px){.grid{grid-template-columns:1fr}h1{font-size:1.15rem}.tabs button{padding:10px 8px;font-size:.8rem}}
+@media(max-width:480px){.sp{display:none}}
+
+/* ===== Efectos de botones ===== */
+button{position:relative;overflow:hidden;isolation:isolate;transition:transform .2s cubic-bezier(.3,1.7,.5,1),box-shadow .2s,background .2s,color .2s;-webkit-tap-highlight-color:transparent}
+button::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.65) 50%,transparent 70%);transform:translateX(-130%);transition:transform .7s}
+button .ic{transition:transform .3s cubic-bezier(.3,1.9,.5,1)}
+button:focus-visible{outline:none;box-shadow:0 0 0 4px rgba(247,130,177,.4),0 5px 14px rgba(247,130,177,.45)}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes wob{25%{transform:rotate(-14deg) scale(1.2)}75%{transform:rotate(14deg) scale(1.2)}}
+@keyframes beat{0%,100%{transform:scale(1)}30%{transform:scale(1.25)}60%{transform:scale(1.05)}}
+@keyframes glow{0%,100%{box-shadow:0 5px 14px rgba(247,130,177,.45)}50%{box-shadow:0 5px 22px rgba(247,130,177,.85),0 0 0 5px rgba(247,130,177,.18)}}
+@media(hover:hover){
+  button:hover{transform:translateY(-3px) scale(1.04);box-shadow:0 10px 22px rgba(247,130,177,.55)}
+  button:hover::after{transform:translateX(130%)}
+  button:hover .ic{transform:rotate(-10deg) scale(1.2)}
+  button.ghost:hover{background:linear-gradient(135deg,#ff9cc3,#f782b1);color:#fff;box-shadow:0 10px 22px rgba(247,130,177,.5)}
+  button.ghost:hover .ic{animation:wob .5s}
+  #refresh:hover .ic{animation:spin .9s linear infinite}
+  #theme:hover .ic{animation:spin 1.2s linear infinite}
+  button[onclick^=del]:hover .ic{animation:wob .35s 2}
+  #pdf:hover .ic,#capsave:hover .ic,#save:hover .ic{animation:beat .7s infinite}
+  .tabs button:not(.on):hover{background:var(--pink2);color:var(--pink);box-shadow:none}
+}
+button:active{transform:scale(.92,.88)!important;box-shadow:0 2px 6px rgba(247,130,177,.4)!important;transition-duration:.08s}
+#save,#capsave,#pdf{animation:glow 2.6s ease-in-out infinite}
+.tabs button.on{box-shadow:0 6px 16px rgba(247,130,177,.55)}
+.fx{position:fixed;width:18px;height:18px;margin:-9px 0 0 -9px;pointer-events:none;z-index:30}
+.fx svg{width:100%;height:100%}
+@media(prefers-reduced-motion:reduce){#save,#capsave,#pdf{animation:none}button::after{display:none}button:hover,button:hover .ic{animation:none}}
+
+/* ===== Solapas que abren y cierran ===== */
+.card>h2{display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;padding:2px 0;border-radius:14px}
+.card>h2:focus-visible{outline:none;box-shadow:0 0 0 4px rgba(247,130,177,.35)}
+.chev{margin-left:auto;flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#ff9cc3,#f782b1);box-shadow:0 4px 10px rgba(247,130,177,.45);transition:transform .25s cubic-bezier(.3,1.7,.5,1)}
+.chev svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;transform:rotate(180deg);transition:transform .4s cubic-bezier(.3,1.6,.5,1)}
+.card.shut .chev svg{transform:rotate(0)}
+@media(hover:hover){.card>h2:hover .chev{transform:scale(1.15) rotate(8deg)}}
+.card>h2:active .chev{transform:scale(.85)}
+.cb{display:grid;grid-template-rows:1fr;transition:grid-template-rows .4s cubic-bezier(.4,0,.2,1)}
+.cbi{min-height:0;padding-top:14px;transition:opacity .3s}
+.card.shut .cb{grid-template-rows:0fr}
+.card.shut .cbi,.card.anim .cbi{overflow:hidden}
+.card.shut .cbi{opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .4s}
+.card.shut{padding-bottom:12px}
+#foldrow{display:flex;justify-content:flex-end;margin:-6px 0 12px}
+@media(prefers-reduced-motion:reduce){.cb,.cbi,.chev svg{transition:none}}
+
+/* ===== Comparador ===== */
+.rec{background:linear-gradient(135deg,var(--inp),var(--pink2));border:2px solid #fff9;border-radius:22px;padding:14px;font-size:.92rem;line-height:1.55;margin-top:6px}
+.rec b{color:var(--pink)}
+#cmplist{display:flex;flex-direction:column;gap:12px}
+.opt{background:var(--inp);border:2px solid var(--line);border-radius:24px;padding:14px;display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center;transition:border-color .25s,box-shadow .25s,transform .25s}
+.opt.best{border-color:var(--pink);background:linear-gradient(135deg,var(--inp),var(--pink2));box-shadow:0 0 0 4px rgba(247,130,177,.2),var(--sh)}
+.oh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:800;font-size:.95rem}
+.ores{text-align:right}
+.ores b{font-family:Fredoka,Inter,sans-serif;font-size:1.25rem;font-weight:600;display:block}
+.ores span{font-size:.7rem;color:var(--mute)}
+.ofields{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px}
+.ofields input{padding:8px 12px;min-height:40px;font-size:.85rem}
+.opt .note{grid-column:1/-1;margin:0}
+.tag{font-size:.64rem;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--pink2);color:var(--mute)}
+.tag.best{background:linear-gradient(135deg,#ff9cc3,#f782b1);color:#fff}
+.tag.low{background:#d6f5e9;color:#17795a}
+.tabs button{font-size:.8rem;padding:10px 8px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-flower" viewBox="0 0 24 24"><g stroke="#7a3b5e" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="6.2" r="3.5" fill="#ffb3d1"/><circle cx="17.6" cy="10.3" r="3.5" fill="#ffb3d1"/><circle cx="15.4" cy="16.9" r="3.5" fill="#ffb3d1"/><circle cx="8.6" cy="16.9" r="3.5" fill="#ffb3d1"/><circle cx="6.4" cy="10.3" r="3.5" fill="#ffb3d1"/><circle cx="12" cy="12" r="3.6" fill="#ffe27a"/><circle cx="10.6" cy="11.7" r=".8" fill="#7a3b5e" stroke="none"/><circle cx="13.4" cy="11.7" r=".8" fill="#7a3b5e" stroke="none"/><ellipse cx="9.5" cy="13.1" rx="1.1" ry=".65" fill="#ff7fa8" stroke="none" opacity=".75"/><ellipse cx="14.5" cy="13.1" rx="1.1" ry=".65" fill="#ff7fa8" stroke="none" opacity=".75"/><path d="M11.1 12.799999999999999q.9 1 1.8 0" fill="none" stroke-width="1.1"/></g></symbol><symbol id="i-sparkle" viewBox="0 0 24 24"><g stroke="#7a3b5e" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M11 3l2.4 6.6L20 12l-6.6 2.4L11 21l-2.4-6.6L2 12l6.6-2.4z" fill="#ffe27a"/><path d="M19.5 2.5v4M17.5 4.5h4"/><circle cx="19" cy="18.5" r="1.4" fill="#ff9cc3"/></g></symbol><symbol id="i-heart" viewBox="0 0 24 24"><g stroke="#7a3b5e" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M12 21S3 15.800 3 9.200A4.700 4.700 0 0112 7a4.700 4.700 0 019 2.200C21 15.800 12 21 12 21z" fill="#ff8fb8"/><path d="M6 9a2.500 2.500 0 011.800-2.200" stroke="#fff" stroke-width="1.4" fill="none"/><circle cx="9.7" cy="12.5" r=".8" fill="#7a3b5e" stroke="none"/><circle cx="14.3" cy="12.5" r=".8" fill="#7a3b5e" stroke="none"/><ellipse cx="8.6" cy="13.9" rx="1.1" ry=".65" fill="#ff7fa8" stroke="none" opacity=".75"/><ellipse cx="15.4" cy="13.9" rx="1.1" ry=".65" fill="#ff7fa8" stroke="none" opacity=".75"/><path d="M11.1 13.6q.9 1 1.8 0" fill="none" stroke-width="1.1"/></g></symbol><symbol id="i-star" viewBox="0 0 24 24"><g stroke="#7a3b5e" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2.800l2.800 5.800 6.300.9-4.600 4.400 1.100 6.300L12 17.200l-5.600 3 1.100-6.300L2.900 9.500l6.300-.9z" fill="#ffd86b"/><circle cx="10.1" cy="12.2" r=".8" fill="#7a3b5e" stroke="none"/><circle cx="13.9" cy="12.2" r=".8" fill="#7a3b5e" stroke="none"/><ellipse cx="9.0" cy="13.6" rx="1.1" ry=".65" fill="#ff7fa8" stroke="none" opacity=".75"/><ellipse cx="15.0" cy="13.6" rx="1.1" ry=".65" fill="#ff7fa8" stroke="none" opacity=".75"/><path d="M11.1 13.299999999999999q.9 1 1.8 0" fill="none" stroke-width="1.1"/></g></symbol><symbol id="i-moon" viewBox="0 0 24 24"><g stroke="#7a3b5e" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M19.500 14.800A8.500 8.500 0 019.200 4.500a8.500 8.500 0 1010.300 10.300z" fill="#cdbbff"/><path d="M8.500 14.200q1 .9 2 0M12.800 14.200q1 .9 2 0" fill="none" stroke-width="1.2"/><ellipse cx="7.600" cy="16" rx="1.100" ry=".65" fill="#ff7fa8" stroke="none" opacity=".75"/><path d="M18 3v3.500M16.200 4.700h3.600" stroke-width="1.2"/></g></symbol><symbol id="i-sun" viewBox="0 0 24 24"><g stroke="#7a3b5e" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2.200v2.300M12 19.500v2.300M2.200 12h2.300M19.500 12h2.300M5 5l1.600 1.600M17.400 17.400L19 19M5 19l1.600-1.600M17.400 6.600L19 5"/><circle cx="12" cy="12" r="5.600" fill="#ffd86b"/><circle cx="10" cy="12" r=".8" fill="#7a3b5e" stroke="none"/><circle cx="14" cy="12" r=".8" fill="#7a3b5e" stroke="none"/><ellipse cx="8.9" cy="13.4" rx="1.1" ry=".65" fill="#ff7fa8" stroke="none" opacity=".75"/><ellipse cx="15.1" cy="13.4" rx="1.1" ry=".65" fill="#ff7fa8" stroke="none" opacity=".75"/><path d="M11.1 13.1q.9 1 1.8 0" fill="none" stroke-width="1.1"/></g></symbol><symbol id="i-bow" viewBox="0 0 24 24"><g stroke="#7a3b5e" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M10.500 13l-2.500 8 3.500-2zM13.500 13l2.500 8-3.500-2z" fill="#ffc2da"/><path d="M12 12L3.500 6.500Q2 12 3.500 17.500z" fill="#ff9cc3"/><path d="M12 12l8.500-5.500Q22 12 20.500 17.500z" fill="#ff9cc3"/><circle cx="12" cy="12" r="2.600" fill="#ff7fb0"/><path d="M5.500 9.500l2 1.200" stroke="#fff" stroke-width="1.200"/></g></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><g stroke="#7a3b5e" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="12" r="10" fill="#d9f0ff"/><path d="M17.500 9.500A6 6 0 007 10M6.500 14.500A6 6 0 0017 14" fill="none" stroke-width="1.800"/><path d="M6.500 6.500v4h4M17.500 17.500v-4h-4" fill="none" stroke-width="1.800"/></g></symbol><symbol id="i-file" viewBox="0 0 24 24"><g stroke="#7a3b5e" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M6.500 2.800h7.500l4.800 4.800V19a2.200 2.200 0 01-2.200 2.200H6.500A2.200 2.200 0 014.300 19V5A2.200 2.200 0 016.500 2.800z" fill="#fff"/><path d="M14 2.800v4.800h4.800z" fill="#ffc2da"/><path d="M8 12.500h8M8 16h5" stroke="#f782b1"/><path transform="translate(15.5 17.5) scale(0.8) translate(-12 -12)" d="M12 18s-4-2.4-4-5.2a2.2 2.2 0 014-1 2.2 2.2 0 014 1c0 2.8-4 5.2-4 5.2z" fill="#ff7fa8" stroke="none"/></g></symbol><symbol id="i-copy" viewBox="0 0 24 24"><g stroke="#7a3b5e" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><rect x="3.500" y="3.500" width="11.500" height="12.500" rx="3.200" fill="#ffc2da"/><rect x="9" y="8" width="11.500" height="12.500" rx="3.200" fill="#fff"/><path d="M12 13h5.500M12 16.500h3.500" stroke="#f782b1"/></g></symbol><symbol id="i-book" viewBox="0 0 24 24"><g stroke="#7a3b5e" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><rect x="4.500" y="2.800" width="15" height="18.500" rx="3.500" fill="#ff9cc3"/><rect x="8.300" y="6.500" width="8.500" height="7" rx="2" fill="#fff"/><path transform="translate(12.55 10) scale(0.75) translate(-12 -12)" d="M12 18s-4-2.4-4-5.2a2.2 2.2 0 014-1 2.2 2.2 0 014 1c0 2.8-4 5.2-4 5.2z" fill="#ff7fa8" stroke="none"/><circle cx="4.500" cy="7.500" r="1.100" fill="#fff"/><circle cx="4.500" cy="12" r="1.100" fill="#fff"/><circle cx="4.500" cy="16.500" r="1.100" fill="#fff"/><path d="M9 17.500h6" stroke="#fff"/></g></symbol><symbol id="i-calc" viewBox="0 0 24 24"><g stroke="#7a3b5e" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><rect x="4.500" y="2.500" width="15" height="19" rx="4" fill="#d6c8ff"/><rect x="7.200" y="5.200" width="9.600" height="4.800" rx="1.600" fill="#d9fff0"/><circle cx="8.5" cy="13.5" r="1.200" fill="#ff9cc3" stroke="none"/><circle cx="12" cy="13.5" r="1.200" fill="#ff9cc3" stroke="none"/><circle cx="15.5" cy="13.5" r="1.200" fill="#ffd86b" stroke="none"/><circle cx="8.5" cy="17.5" r="1.200" fill="#ff9cc3" stroke="none"/><circle cx="12" cy="17.5" r="1.200" fill="#ff9cc3" stroke="none"/><circle cx="15.5" cy="17.5" r="1.200" fill="#ffd86b" stroke="none"/></g></symbol><symbol id="i-pencil" viewBox="0 0 24 24"><g stroke="#7a3b5e" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M4.500 19.500l1-4.500L16 4.500 19.500 8 9 18.500z" fill="#ffd86b"/><path d="M16 4.500l1.600-1.600a1.800 1.800 0 012.500 0l1 1a1.800 1.800 0 010 2.500L19.500 8z" fill="#ff9cc3"/><path d="M4.500 19.500l1-4.500 3.500 3.500z" fill="#fff3d6"/></g></symbol><symbol id="i-trash" viewBox="0 0 24 24"><g stroke="#7a3b5e" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M4.500 7h15M9.500 7V5a1 1 0 011-1h3a1 1 0 011 1v2"/><path d="M6.200 7l1 12.200a2 2 0 002 1.800h5.600a2 2 0 002-1.800L17.800 7z" fill="#cfeaff"/><circle cx="10" cy="13.5" r=".8" fill="#7a3b5e" stroke="none"/><circle cx="14" cy="13.5" r=".8" fill="#7a3b5e" stroke="none"/><ellipse cx="8.9" cy="14.9" rx="1.1" ry=".65" fill="#ff7fa8" stroke="none" opacity=".75"/><ellipse cx="15.1" cy="14.9" rx="1.1" ry=".65" fill="#ff7fa8" stroke="none" opacity=".75"/><path d="M11.1 14.6q.9 1 1.8 0" fill="none" stroke-width="1.1"/></g></symbol><symbol id="i-save" viewBox="0 0 24 24"><g stroke="#7a3b5e" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M6 3.500h10.500l4 4V18a2.500 2.500 0 01-2.500 2.500H6A2.500 2.500 0 013.500 18V6A2.500 2.500 0 016 3.500z" fill="#b8a6ff"/><rect x="7.500" y="3.500" width="8" height="5" rx="1" fill="#fff"/><rect x="7" y="12.500" width="10" height="8" rx="1.800" fill="#fff"/><path d="M9.500 16h5" stroke="#f782b1"/></g></symbol><symbol id="i-rewind" viewBox="0 0 24 24"><g stroke="#7a3b5e" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M11.500 6.500L4 12l7.500 5.500zM20.500 6.500L13 12l7.500 5.500z" fill="#ff9cc3" stroke-width="1.800"/></g></symbol><symbol id="i-folder" viewBox="0 0 24 24"><g stroke="#7a3b5e" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M3 7.500A2.500 2.500 0 015.500 5H9l2 2h7.500A2.500 2.500 0 0121 9.500v8a2.500 2.500 0 01-2.500 2.500h-13A2.500 2.500 0 013 17.500z" fill="#ffd86b"/><path transform="translate(12 14.5) scale(1.2) translate(-12 -12)" d="M12 18s-4-2.4-4-5.2a2.2 2.2 0 014-1 2.2 2.2 0 014 1c0 2.8-4 5.2-4 5.2z" fill="#ff7fa8" stroke="none"/></g></symbol><symbol id="i-bolt" viewBox="0 0 24 24"><g stroke="#7a3b5e" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M13.500 2.500L5 13.500h6l-1 8 9-11.500h-6.200z" fill="#ffd86b"/></g></symbol><symbol id="i-calendar" viewBox="0 0 24 24"><g stroke="#7a3b5e" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><rect x="3.500" y="5" width="17" height="15.500" rx="4" fill="#fff"/><path d="M3.500 10.500V9a4 4 0 014-4h9a4 4 0 014 4v1.500z" fill="#ff9cc3"/><path d="M8 3v3.500M16 3v3.500"/><path transform="translate(12 15.2) scale(1.2) translate(-12 -12)" d="M12 18s-4-2.4-4-5.2a2.2 2.2 0 014-1 2.2 2.2 0 014 1c0 2.8-4 5.2-4 5.2z" fill="#ff7fa8" stroke="none"/></g></symbol><symbol id="i-clock" viewBox="0 0 24 24"><g stroke="#7a3b5e" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><circle cx="5.500" cy="5" r="2.300" fill="#ff9cc3"/><circle cx="18.500" cy="5" r="2.300" fill="#ff9cc3"/><circle cx="12" cy="12.500" r="8.500" fill="#fff"/><path d="M12 8v4.500l3 2"/><ellipse cx="7.200" cy="14.800" rx="1.100" ry=".65" fill="#ff7fa8" stroke="none" opacity=".75"/><ellipse cx="16.800" cy="14.800" rx="1.100" ry=".65" fill="#ff7fa8" stroke="none" opacity=".75"/></g></symbol><symbol id="i-dollar" viewBox="0 0 24 24"><g stroke="#7a3b5e" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="12" r="9.500" fill="#ffd86b"/><circle cx="12" cy="12" r="6.600" fill="none" stroke="#e0a93a" stroke-width="1"/><path d="M14.500 9.700c-.5-1-1.500-1.500-2.500-1.500-1.500 0-2.500.8-2.500 2s1 1.700 2.500 2 2.500.8 2.500 2-1 2-2.500 2c-1 0-2-.5-2.500-1.500M12 6.800v1.500M12 15.800v1.500" fill="none"/><path d="M6.200 8.500a6.500 6.500 0 011.500-2" stroke="#fff" fill="none"/></g></symbol><symbol id="i-coin" viewBox="0 0 24 24"><g stroke="#7a3b5e" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="12" r="9.500" fill="#b9f0d6"/><circle cx="9.2" cy="11.2" r=".8" fill="#7a3b5e" stroke="none"/><circle cx="14.8" cy="11.2" r=".8" fill="#7a3b5e" stroke="none"/><ellipse cx="8.1" cy="12.6" rx="1.1" ry=".65" fill="#ff7fa8" stroke="none" opacity=".75"/><ellipse cx="15.9" cy="12.6" rx="1.1" ry=".65" fill="#ff7fa8" stroke="none" opacity=".75"/><path d="M11.1 12.299999999999999q.9 1 1.8 0" fill="none" stroke-width="1.1"/><path d="M6 7.500a6.500 6.500 0 011.800-1.800" stroke="#fff" fill="none"/></g></symbol><symbol id="i-target" viewBox="0 0 24 24"><g stroke="#7a3b5e" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="12" r="9.500" fill="#fff"/><circle cx="12" cy="12" r="6.200" fill="#ffc2da"/><circle cx="12" cy="12" r="3" fill="#fff"/><circle cx="12" cy="12" r="1.200" fill="#ff7fa8" stroke="none"/></g></symbol><symbol id="i-sprout" viewBox="0 0 24 24"><g stroke="#7a3b5e" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M12 14v-3.500"/><path d="M12 11c0-3.500 2.500-5.500 6.500-5.500 0 3.500-2.500 5.500-6.500 5.500z" fill="#a8e6a1"/><path d="M12 12.500c0-3-2-4.500-5.500-4.500 0 3 2 4.500 5.500 4.500z" fill="#c3f0bd"/><path d="M6.500 14h11l-1.200 5.500a2 2 0 01-2 1.500H9.700a2 2 0 01-2-1.500z" fill="#ffcfa8"/><circle cx="10" cy="17.2" r=".8" fill="#7a3b5e" stroke="none"/><circle cx="14" cy="17.2" r=".8" fill="#7a3b5e" stroke="none"/><ellipse cx="8.9" cy="18.599999999999998" rx="1.1" ry=".65" fill="#ff7fa8" stroke="none" opacity=".75"/><ellipse cx="15.1" cy="18.599999999999998" rx="1.1" ry=".65" fill="#ff7fa8" stroke="none" opacity=".75"/><path d="M11.1 18.3q.9 1 1.8 0" fill="none" stroke-width="1.1"/></g></symbol><symbol id="i-warn" viewBox="0 0 24 24"><g stroke="#7a3b5e" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3.500c.8 0 1.400.4 1.800 1.100l7 12.200c.8 1.400-.2 3.200-1.800 3.200H5c-1.600 0-2.600-1.800-1.800-3.200l7-12.200c.4-.7 1-1.100 1.800-1.100z" fill="#ffd86b"/><path d="M12 9.500v4.500" stroke-width="1.800"/><circle cx="12" cy="17" r=".9" fill="#7a3b5e" stroke="none"/></g></symbol><symbol id="i-camera" viewBox="0 0 24 24"><g stroke="#7a3b5e" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M8.500 7l1.200-2.500h4.600L15.500 7" fill="#ffc2da"/><rect x="3" y="7" width="18" height="13" rx="4" fill="#ffc2da"/><circle cx="12" cy="13.500" r="4" fill="#d6c8ff"/><circle cx="12" cy="13.500" r="1.700" fill="#fff"/><circle cx="17.800" cy="10.200" r=".9" fill="#ffd86b" stroke="none"/></g></symbol><symbol id="i-bank" viewBox="0 0 24 24"><g stroke="#7a3b5e" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M3 9.5L12 4l9 5.5z" fill="#ffc2da"/><rect x="5" y="10.5" width="3" height="7" rx="1" fill="#fff"/><rect x="10.5" y="10.5" width="3" height="7" rx="1" fill="#fff"/><rect x="16" y="10.5" width="3" height="7" rx="1" fill="#fff"/><rect x="3" y="18.5" width="18" height="2.5" rx="1.2" fill="#d6c8ff"/></g></symbol><symbol id="i-wallet" viewBox="0 0 24 24"><g stroke="#7a3b5e" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="6" width="18" height="14" rx="4" fill="#d6c8ff"/><path d="M3 10V8a2 2 0 012-2h11" fill="none"/><rect x="13.5" y="11.5" width="7.5" height="4.5" rx="2.2" fill="#ffc2da"/><circle cx="16.5" cy="13.7" r=".9" fill="#7a3b5e" stroke="none"/></g></symbol><symbol id="i-scale" viewBox="0 0 24 24"><g stroke="#7a3b5e" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M12 5v14M7 20h10M5 8h14"/><path d="M5 8l-3 6a3.5 3.5 0 006 0z" fill="#ffc2da"/><path d="M19 8l-3 6a3.5 3.5 0 006 0z" fill="#d9fff0"/><circle cx="12" cy="4.5" r="1.7" fill="#ffd86b"/></g></symbol><symbol id="i-crown" viewBox="0 0 24 24"><g stroke="#7a3b5e" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M3.5 18l-1-10 5 4 4.5-7 4.5 7 5-4-1 10z" fill="#ffd86b"/><circle cx="10" cy="14.5" r=".8" fill="#7a3b5e" stroke="none"/><circle cx="14" cy="14.5" r=".8" fill="#7a3b5e" stroke="none"/><path d="M11.200 15.800q.8.8 1.600 0" fill="none" stroke-width="1"/></g></symbol></svg>
+<div class="sp" style="top:8%;left:4%;font-size:26px">✨</div><div class="sp" style="top:30%;right:5%;font-size:22px;animation-delay:1s">🌸</div><div class="sp" style="top:62%;left:3%;font-size:24px;animation-delay:2s">💖</div><div class="sp" style="top:85%;right:8%;font-size:24px;animation-delay:3s">⭐</div>
+<div class="wrap">
+<header>
+  <h1>🌸 Calculadora y Registro Freelance<small>USD → Binance P2P (ARS) ✨ tu plata, bien kawaii</small></h1>
+  <button class="ghost" id="theme" aria-label="Cambiar tema">🌙</button>
+</header>
+<div id="foldrow"><button class="ghost sm" id="fold"><svg class="ic" style="width:1.1em;height:1.1em;stroke:currentColor;fill:none;stroke-width:3" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg><span id="foldtxt">Contraer todo</span></button></div>
+
+<section class="card">
+  <h2>🎀 Configuración</h2>
+  <div class="grid">
+    <div><label>Tarifa por hora (USD)</label><input id="rate" type="number" step="0.01" min="0"></div>
+    <div><label>Cotización USDT → ARS (venta P2P)</label><input id="fx" type="number" step="0.01" min="0"></div>
+    <div><label>Comisión / spread (%)</label><input id="fee" type="number" step="0.01" min="0"></div>
+    <div><label>Meta objetivo (ARS)</label><input id="goal" type="number" step="1000" min="0"></div>
+  </div>
+  <div class="row">
+    <button id="refresh">💫 Actualizar cotización</button>
+    <span class="note" id="fxinfo"></span>
+  </div>
+</section>
+
+<section class="card">
+  <h2>💖 Resumen del período</h2>
+  <div class="grid" id="cards"></div>
+  <div class="bar"><div id="bar" style="width:0"></div></div>
+  <div class="note" id="goaltxt"></div>
+  <div class="row">
+    <button id="pdf">📄 Descargar Resumen en PDF</button>
+    <button class="ghost" id="copy">📋 Copiar resumen</button>
+  </div>
+</section>
+
+<div class="tabs">
+  <button class="on" data-tab="reg">📒 Registro</button>
+  <button data-tab="sim">🧮 Simulador</button><button data-tab="cmp"><svg class="ic"><use href="#i-scale"/></svg> Comparador</button>
+</div>
+
+<div id="tab-reg">
+  <section class="card">
+    <h2 id="formtitle">✏️ Nueva jornada</h2>
+    <div class="grid">
+      <div><label>Fecha</label><input id="date" type="date"></div>
+      <div><label>Horas</label><input id="hh" type="number" min="0" max="24" value="0"></div>
+      <div><label>Minutos</label><input id="mm" type="number" min="0" max="59" value="0"></div>
+      <div><label>Estado</label><select id="st"><option value="ok">Facturable (Confirmado)</option><option value="pe">Por confirmar</option></select></div>
+      <div style="grid-column:1/-1"><label>Nota / Proyecto (opcional)</label><input id="note" type="text" maxlength="80" placeholder="Ej: Habitium - Gestión de pedidos"></div>
+    </div>
+    <div class="row">
+      <button id="save">💾 Guardar jornada</button>
+      <button class="ghost hide" id="cancel">Cancelar edición</button>
+      <button class="ghost" id="prev">⏪ Agregar horas previas</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><svg class="ic"><use href="#i-camera"/></svg>Registrar desde captura</h2>
+    <label class="drop" id="drop"><input type="file" id="capfile" accept="image/*" hidden>
+      <svg class="ic" style="width:2.6em;height:2.6em"><use href="#i-camera"/></svg>
+      <b>Subí, arrastrá o pegá (Ctrl+V) tu captura</b>
+      <span class="note">Lee Billable, To confirm y el rango de fechas del dashboard de HabiTime</span>
+    </label>
+    <p class="note" id="capmsg"></p>
+    <div id="cap" class="hide">
+      <img id="capimg" alt="Captura">
+      <p class="note" id="caprange"></p>
+      <div class="grid">
+        <div><label>Fecha del registro</label><input id="cdate" type="date"></div>
+        <div><label>Billable (Facturable)</label><div class="mini"><input id="coh" type="number" min="0" placeholder="h"><input id="com" type="number" min="0" max="59" placeholder="min"></div></div>
+        <div><label>To confirm (Por confirmar)</label><div class="mini"><input id="cph" type="number" min="0" placeholder="h"><input id="cpm" type="number" min="0" max="59" placeholder="min"></div></div>
+      </div>
+      <p class="note" id="capnb"></p>
+      <div class="row"><button id="capsave">Registrar horas de la captura</button><button class="ghost" id="capcancel">Descartar</button></div>
+      <p class="note">Revisá los números antes de registrar: la lectura de imágenes puede equivocarse. Si subís otra captura del mismo rango de fechas, se actualiza el registro anterior en vez de duplicarlo.</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>🗂️ Registros</h2>
+    <div class="grid">
+      <div><label>Mes y año</label><input id="fmonth" type="month"></div>
+      <div><label>Desde</label><input id="ffrom" type="date"></div>
+      <div><label>Hasta</label><input id="fto" type="date"></div>
+      <div style="align-self:end"><button class="ghost" id="fclear" style="width:100%">Ver todo</button></div>
+    </div>
+    <p class="note">Si elegís un rango de fechas, tiene prioridad sobre el mes.</p>
+    <div class="tw"><table>
+      <thead><tr><th>Fecha</th><th>Día</th><th class="n">Horas</th><th>Estado</th><th>Nota</th><th class="n">USD</th><th class="n">ARS</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+  </section>
+</div>
+
+<div id="tab-sim" class="hide">
+  <section class="card">
+    <h2>⚡ Hoy</h2>
+    <div class="grid"><div><label>Si hago X horas hoy</label><input id="s1" type="number" step="0.25" min="0" value="8"></div></div>
+    <div class="grid" style="margin-top:12px" id="out1"></div>
+  </section>
+  <section class="card">
+    <h2>📆 Lunes a viernes + domingos</h2>
+    <div class="grid">
+      <div><label>Horas por día hábil</label><input id="s2" type="number" step="0.25" min="0" value="8"></div>
+      <div><label>Cantidad de días hábiles</label><input id="s3" type="number" min="0" value="20"></div>
+      <div><label>Horas por domingo</label><input id="s4" type="number" step="0.25" min="0" value="4"></div>
+      <div><label>Cantidad de domingos</label><input id="s5" type="number" min="0" value="4"></div>
+    </div>
+    <div class="grid" style="margin-top:12px" id="out2"></div>
+  </section>
+</div>
+<div id="tab-cmp" class="hide">
+  <section class="card">
+    <h2><svg class="ic"><use href="#i-scale"/></svg>¿Cuál conviene más?</h2>
+    <div class="grid">
+      <div><label>Monto a comparar (USD)</label><input id="cmpusd" type="number" step="0.01" min="0" placeholder="Total del período"></div>
+      <div style="align-self:end"><button id="cmpref" style="width:100%"><svg class="ic"><use href="#i-refresh"/></svg>Actualizar cotizaciones</button></div>
+    </div>
+    <p class="note" id="cmpinfo"></p>
+    <div class="rec" id="cmprec"></div>
+  </section>
+  <section class="card">
+    <h2><svg class="ic"><use href="#i-crown"/></svg>Formas de pasar a pesos</h2>
+    <div id="cmplist"></div>
+    <div class="row"><button class="ghost" id="cmpreset"><svg class="ic"><use href="#i-rewind"/></svg>Restaurar valores</button></div>
+    <p class="note">Las comisiones son orientativas (sitios oficiales y prensa 2025-2026) y cambian seguido: ajustá cada número con lo que ves en tu app antes de operar. Tené en cuenta también impuestos y requisitos de cada plataforma. No es asesoramiento financiero.</p>
+  </section>
+</div>
+</div>
+<div id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s),K='flor_freelance_v1';
+let S={rate:3,fx:1500,fee:0,goal:850000,entries:[],fxTime:null,fxOk:false,theme:null};
+try{Object.assign(S,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+let editId=null;
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const nf=(n,d=2)=>new Intl.NumberFormat('es-AR',{minimumFractionDigits:d,maximumFractionDigits:d}).format(n);
+const ars=n=>'$ '+nf(n)+' ARS', usd=n=>'USD '+nf(n);
+const dmy=iso=>iso.split('-').reverse().join('/');
+const dow=iso=>{const [y,m,d]=iso.split('-').map(Number);const t=new Date(y,m-1,d).toLocaleDateString('es-AR',{weekday:'long'});return t[0].toUpperCase()+t.slice(1)};
+const hm=dec=>{const t=Math.round(dec*60);return Math.floor(t/60)+'h '+String(t%60)+'m'};
+const hrs=e=>e.h+e.m/60;
+const net=h=>h*S.rate*(1-S.fee/100);
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2200)};
+
+function applyTheme(){
+  const dark=S.theme?S.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;
+  document.documentElement.dataset.theme=dark?'dark':'light';$('#theme').textContent=dark?'☀️':'🌙';
+}
+$('#theme').onclick=()=>{S.theme=document.documentElement.dataset.theme==='dark'?'light':'dark';save();applyTheme()};
+
+async function getFx(){fetchRates();
+  $('#fxinfo').textContent='Consultando cotización… 💭';
+  const tries=[
+    ['https://criptoya.com/api/binancep2p/usdt/ars/1',j=>j.bid||j.totalBid],
+    ['https://dolarapi.com/v1/dolares/cripto',j=>j.compra]
+  ];
+  for(const [u,f] of tries){
+    try{
+      const c=new AbortController();setTimeout(()=>c.abort(),7000);
+      const r=await fetch(u,{signal:c.signal});const v=Number(f(await r.json()));
+      if(v>0){S.fx=v;S.fxTime=new Date().toISOString();S.fxOk=true;save();sync();render();return}
+    }catch(e){}
+  }
+  S.fxOk=false;save();render();
+}
+$('#refresh').onclick=getFx;
+
+function sync(){$('#rate').value=S.rate;$('#fx').value=S.fx;$('#fee').value=S.fee;$('#goal').value=S.goal}
+['rate','fx','fee','goal'].forEach(id=>$('#'+id).oninput=e=>{S[id]=parseFloat(e.target.value)||0;if(id==='fx'){S.fxOk=false;S.fxTime=null;S.manual=true}save();render()});
+
+function filtered(){
+  const f=$('#ffrom').value,t=$('#fto').value,mo=$('#fmonth').value;
+  return S.entries.filter(e=>(f||t)?(!f||e.date>=f)&&(!t||e.date<=t):(!mo||e.date.startsWith(mo))).sort((a,b)=>b.date.localeCompare(a.date));
+}
+function periodLabel(){
+  const f=$('#ffrom').value,t=$('#fto').value,mo=$('#fmonth').value;
+  if(f||t)return 'del '+(f?dmy(f):'inicio')+' al '+(t?dmy(t):'hoy');
+  if(mo){const [y,m]=mo.split('-');const n=new Date(y,m-1,1).toLocaleDateString('es-AR',{month:'long'});return n[0].toUpperCase()+n.slice(1)+' '+y}
+  return 'Todos los registros';
+}
+function totals(l){
+  const ok=l.filter(e=>e.st==='ok').reduce((a,e)=>a+hrs(e),0),pe=l.filter(e=>e.st==='pe').reduce((a,e)=>a+hrs(e),0);
+  const u=net(ok),up=net(ok+pe);
+  return {ok,pe,u,a:u*S.fx,up,ap:up*S.fx};
+}
+const stat=(l,v,i='')=>`<div class="stat"><span>${l}</span><b>${v}</b>${i?`<i>${i}</i>`:''}</div>`;
+
+function render(){
+  // cotización
+  $('#fxinfo').innerHTML=S.fxOk&&S.fxTime?'Actualizada: '+new Date(S.fxTime).toLocaleString('es-AR'):
+    (S.manual?'Valor manual ✍️':'<span class="warn">⚠️ Sin conexión con la API: usando valor de respaldo editable.</span>');
+  const l=filtered(),T=totals(l);
+  $('#cards').innerHTML=
+    stat('⏱️ Horas confirmadas',hm(T.ok),nf(T.ok)+' h')+
+    stat('🕒 Por confirmar',hm(T.pe),nf(T.pe)+' h')+
+    stat('💵 Neto USD / USDT',usd(T.u),'Con pendientes: '+usd(T.up))+
+    stat('🇦🇷 A recibir en ARS',ars(T.a),'Con pendientes: '+ars(T.ap));
+  const pct=S.goal>0?Math.min(100,T.a/S.goal*100):0;$('#bar').style.width=pct+'%';
+  const diff=S.goal-T.a;
+  $('#goaltxt').innerHTML=S.goal>0?(diff>0?
+    `🎯 ${nf(pct,1)}% de la meta · Faltan <b>${ars(diff)}</b> = <b>${usd(diff/S.fx)}</b> = <b>${hm(diff/S.fx/(S.rate*(1-S.fee/100)||1))}</b> de trabajo`:
+    `🎉 ¡Meta superada por <b>${ars(-diff)}</b>!`):'Sin meta definida';
+  // filas
+  $('#rows').innerHTML=l.length?l.map(e=>{const h=hrs(e),u=net(h);return `<tr>
+    <td data-label="Fecha">${dmy(e.date)}</td><td data-label="Día">${dow(e.date)}</td><td class="n" data-label="Horas">${hm(h)}</td>
+    <td data-label="Estado"><span class="pill ${e.st}">${e.st==='ok'?'Confirmado':'Por confirmar'}</span></td>
+    <td data-label="Nota">${e.note?e.note.replace(/</g,'&lt;'):'—'}</td><td class="n" data-label="USD">${nf(u)}</td><td class="n" data-label="ARS">${nf(u*S.fx)}</td>
+    <td class="act"><button class="ghost sm" onclick="edit('${e.id}')">✏️</button> <button class="ghost sm" onclick="del('${e.id}')">🗑️</button></td></tr>`}).join('')
+    :'<tr><td colspan="8" class="note" style="text-align:center;padding:22px">Todavía no hay jornadas en este período 🌱</td></tr>';
+  sim();cmp();
+}
+
+function entry(){
+  const h=Math.max(0,parseInt($('#hh').value)||0),m=Math.min(59,Math.max(0,parseInt($('#mm').value)||0));
+  if(!$('#date').value)return toast('Elegí una fecha 📅');
+  if(!h&&!m)return toast('Cargá horas o minutos ⏱️');
+  return {id:editId||String(Date.now()),date:$('#date').value,h,m,st:$('#st').value,note:$('#note').value.trim()};
+}
+$('#save').onclick=()=>{
+  const e=entry();if(!e)return;
+  const i=S.entries.findIndex(x=>x.id===e.id);i>=0?S.entries[i]=e:S.entries.push(e);
+  save();resetForm();render();toast('¡Jornada guardada! 💖');
+};
+function resetForm(){editId=null;$('#date').value=today();$('#hh').value=0;$('#mm').value=0;$('#st').value='ok';$('#note').value='';
+  $('#formtitle').textContent='✏️ Nueva jornada';$('#save').textContent='💾 Guardar jornada';$('#cancel').classList.add('hide')}
+$('#cancel').onclick=resetForm;
+window.edit=id=>{const e=S.entries.find(x=>x.id===id);if(!e)return;editId=id;
+  $('#date').value=e.date;$('#hh').value=e.h;$('#mm').value=e.m;$('#st').value=e.st;$('#note').value=e.note||'';
+  $('#formtitle').textContent='✏️ Editando jornada';$('#save').textContent='💾 Guardar cambios';$('#cancel').classList.remove('hide');
+  $('#tab-reg').scrollIntoView({behavior:'smooth'})};
+window.del=id=>{if(confirm('¿Eliminar este registro?')){S.entries=S.entries.filter(x=>x.id!==id);save();render()}};
+$('#prev').onclick=()=>{
+  const v=prompt('¿Cuántas horas previas acumuladas querés sumar? (ej: 12.5)');const n=parseFloat((v||'').replace(',','.'));
+  if(!(n>0))return;
+  S.entries.push({id:String(Date.now()),date:$('#date').value||today(),h:Math.floor(n),m:Math.round((n%1)*60),st:'ok',note:'Horas previas acumuladas'});
+  save();render();toast('Horas previas agregadas ⏪');
+};
+['fmonth','ffrom','fto'].forEach(id=>$('#'+id).onchange=render);
+$('#fclear').onclick=()=>{$('#fmonth').value=$('#ffrom').value=$('#fto').value='';render()};
+
+// Simulador
+function sim(){
+  const g=id=>parseFloat($('#'+id).value)||0,k=1-S.fee/100;
+  const box=(h,days)=>{const u=h*S.rate*k;return stat('⏱️ Horas',hm(h),days||'')+stat('💵 USD',usd(u))+stat('🇦🇷 ARS',ars(u*S.fx))};
+  $('#out1').innerHTML=box(g('s1'));
+  const h=g('s2')*g('s3')+g('s4')*g('s5');
+  $('#out2').innerHTML=box(h,(g('s3')+g('s5'))+' días en total');
+}
+['s1','s2','s3','s4','s5'].forEach(id=>$('#'+id).oninput=sim);
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  ['reg','sim','cmp'].forEach(t=>$('#tab-'+t).classList.toggle('hide',b.dataset.tab!==t));
+});
+
+// Texto / PDF
+function summaryText(){
+  const l=filtered(),T=totals(l);
+  return `🌸 Resumen freelance - ${periodLabel()}\n💲 Tarifa: USD ${nf(S.rate)}/h · USDT/ARS: $ ${nf(S.fx)}\n`+
+  `⏱️ Confirmadas: ${hm(T.ok)} (${nf(T.ok)} h)\n🕒 Por confirmar: ${hm(T.pe)}\n`+
+  `💵 Neto: ${usd(T.u)}\n🇦🇷 A recibir: ${ars(T.a)}\n🎯 Meta: ${ars(S.goal)} (${S.goal>0?nf(Math.min(100,T.a/S.goal*100),1):0}%)\n\n`+
+  l.slice().reverse().map(e=>`• ${dow(e.date)} ${dmy(e.date)} - ${hm(hrs(e))} - ${e.st==='ok'?'Confirmado':'Por confirmar'} - ${usd(net(hrs(e)))}${e.note?' - '+e.note:''}`).join('\n');
+}
+$('#copy').onclick=async()=>{
+  const t=summaryText();
+  try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}
+  toast('¡Resumen copiado! 📋');
+};
+$('#pdf').onclick=()=>{
+  if(!window.jspdf)return toast('No se pudo cargar jsPDF (revisá tu conexión)');
+  const l=filtered().slice().reverse(),T=totals(l),doc=new window.jspdf.jsPDF(),W=210;
+  const fill=c=>doc.setFillColor(c[0],c[1],c[2]),ink=c=>doc.setTextColor(c[0],c[1],c[2]),line=c=>doc.setDrawColor(c[0],c[1],c[2]);
+  const PK=[247,130,177],LP=[255,224,238],BG=[255,240,246],IN=[90,42,68],MU=[165,108,136],PL=[122,59,94],WH=[255,255,255];
+  const bg=()=>{fill(BG);doc.rect(0,0,W,297,'F')};
+  const alpha=a=>doc.setGState(new doc.GState({opacity:a}));
+  const fit=(t,sz,mw,b)=>{doc.setFont('helvetica',b?'bold':'normal');doc.setFontSize(sz);while(doc.getTextWidth(t)>mw&&sz>5){sz-=.5;doc.setFontSize(sz)}};
+  const flower=(cx,cy,r)=>{line(PL);doc.setLineWidth(.3);fill(WH);
+    for(let i=0;i<5;i++){const a=-Math.PI/2+i*2*Math.PI/5;doc.circle(cx+Math.cos(a)*r*.58,cy+Math.sin(a)*r*.58,r*.45,'FD')}
+    fill([255,226,122]);doc.circle(cx,cy,r*.42,'FD');fill(PL);doc.circle(cx-r*.15,cy-r*.04,r*.05,'F');doc.circle(cx+r*.15,cy-r*.04,r*.05,'F')};
+  const box=(x,y,w,h,fc)=>{fill(LP);doc.roundedRect(x+.9,y+.9,w,h,5,5,'F');fill(fc||WH);line(PK);doc.setLineWidth(.5);doc.roundedRect(x,y,w,h,5,5,'FD')};
+
+  bg();
+  for(let x=0;x<W;x+=1){const t=x/W;doc.setFillColor(Math.round(255-54*t),Math.round(159+5*t),Math.round(196+59*t));doc.rect(x,0,1.3,42,'F')}
+  alpha(.35);fill(WH);[[120,10,2.2],[135,28,1.4],[150,12,1.2],[105,31,1.6],[166,32,2]].forEach(a=>doc.circle(a[0],a[1],a[2],'F'));alpha(1);
+  doc.setFont('helvetica','bold');doc.setFontSize(21);ink(WH);doc.text('Resumen Freelance',14,18);
+  doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text('USD  >  Binance P2P (ARS)',14,26);
+  doc.setFontSize(9);doc.text('Período: '+periodLabel(),14,34);
+  flower(W-26,21,10);
+
+  let x=14;
+  [['Tarifa','USD '+nf(S.rate)+'/h'],['USDT/ARS','$ '+nf(S.fx)],['Comisión',nf(S.fee)+'%']].forEach(([a,b])=>{
+    const t=a+':  '+b;doc.setFont('helvetica','bold');doc.setFontSize(8.5);const w=doc.getTextWidth(t)+10;
+    fill(WH);line(PK);doc.setLineWidth(.4);doc.roundedRect(x,48,w,8,4,4,'FD');ink(IN);doc.text(t,x+5,53.3);x+=w+4});
+
+  const cw=(182-12)/4;
+  [['Horas confirmadas',hm(T.ok),nf(T.ok)+' h'],['Por confirmar',hm(T.pe),nf(T.pe)+' h'],['Neto USD / USDT',usd(T.u),'Con pend.: '+usd(T.up)],['A recibir en ARS',ars(T.a),'Con pend.: '+ars(T.ap)]].forEach((c,i)=>{
+    const cx=14+i*(cw+4),y=62;box(cx,y,cw,27);
+    doc.setFont('helvetica','bold');doc.setFontSize(7);ink(MU);doc.text(c[0],cx+4,y+7);
+    fit(c[1],12,cw-8,true);ink(i===3?PK:IN);doc.text(c[1],cx+4,y+16);
+    fit(c[2],6.5,cw-8,false);ink(MU);doc.text(c[2],cx+4,y+22.5)});
+
+  const pct=S.goal>0?Math.min(100,T.a/S.goal*100):0,diff=S.goal-T.a;
+  doc.setFont('helvetica','bold');doc.setFontSize(9);ink(IN);doc.text('Meta: '+ars(S.goal)+'  ('+nf(pct,1)+'%)',14,98);
+  fill(LP);line(PK);doc.setLineWidth(.4);doc.roundedRect(14,101,182,6,3,3,'FD');
+  if(pct>0){fill(PK);doc.roundedRect(14,101,Math.max(6,182*pct/100),6,3,3,'F')}
+  doc.setFont('helvetica','normal');doc.setFontSize(8);ink(MU);
+  doc.text(S.goal>0?(diff>0?'Faltan '+ars(diff)+'  =  '+usd(diff/S.fx)+'  =  '+hm(diff/S.fx/(S.rate*(1-S.fee/100)||1))+' de trabajo':'Meta superada por '+ars(-diff)+' - ¡felicitaciones!'):'Sin meta definida',14,113);
+
+  doc.autoTable({startY:119,margin:{left:14,right:14,top:16,bottom:20},
+    head:[['Fecha','Día','Horas','Estado','Nota','USD','ARS']],
+    body:l.length?l.map(e=>[dmy(e.date),dow(e.date),hm(hrs(e)),e.st==='ok'?'Confirmado':'Por confirmar',e.note||'-',nf(net(hrs(e))),nf(net(hrs(e))*S.fx)]):[['','','','Sin registros en este período','','','']],
+    theme:'plain',styles:{fontSize:8.5,cellPadding:2.6,textColor:IN,lineColor:LP,lineWidth:{bottom:.3}},
+    headStyles:{fillColor:PK,textColor:WH,fontStyle:'bold'},
+    bodyStyles:{fillColor:WH},alternateRowStyles:{fillColor:[255,246,250]},
+    columnStyles:{4:{cellWidth:36},5:{halign:'right'},6:{halign:'right'}},
+    didParseCell:d=>{if(d.section==='head'&&d.column.index>=5)d.cell.styles.halign='right';
+      if(d.section==='body'&&d.column.index===3&&l.length){const ok=d.cell.raw==='Confirmado';d.cell.styles.textColor=ok?[23,121,90]:[154,98,0];d.cell.styles.fontStyle='bold'}},
+    willDrawPage:d=>{if(d.pageNumber>1)bg()}});
+
+  let y=doc.lastAutoTable.finalY+9;
+  if(y>297-55){doc.addPage();bg();y=20}
+  box(14,y,182,42,LP);flower(24,y+9,5);
+  doc.setFont('helvetica','bold');doc.setFontSize(11);ink(PK);doc.text('Totales finales',32,y+10.5);
+  doc.setFont('helvetica','normal');doc.setFontSize(9);ink(IN);
+  doc.text('Horas totales: '+hm(T.ok+T.pe)+'   (confirmadas '+hm(T.ok)+'  +  por confirmar '+hm(T.pe)+')',20,y+19);
+  doc.text('USD acumulados (confirmadas): '+usd(T.u)+'   |   con pendientes: '+usd(T.up),20,y+25);
+  doc.setFont('helvetica','bold');doc.setFontSize(9);doc.text('Total estimado en pesos argentinos:',20,y+34);
+  fit(ars(T.a),14,70,true);ink(PK);doc.text(ars(T.a),92,y+34.5);
+  const n=doc.getNumberOfPages();
+  for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(7.5);ink(MU);
+    doc.text('Generado el '+dmy(today())+'  -  Calculadora y Registro Freelance',14,289);doc.text('Página '+i+' de '+n,196,289,{align:'right'})}
+  doc.save('resumen-freelance.pdf');toast('PDF descargado');
+};
+
+
+// Captura -> horas
+let capSrc=null;
+const mins=(h,m)=>(parseInt(h)||0)*60+(parseInt(m)||0);
+// OCR-START
+const FX=x=>x.replace(/[Oo]/g,'0').replace(/[lI|]/g,'1');
+const TR=/^([0-9OolI|]{1,3})\s*h(?:\s*([0-9OolI|]{1,2})\s*m?)?$|^([0-9OolI|]{1,3})\s*m$/i;
+function toMin(str){str=(str||'').trim();if(!/\d/.test(str)&&!/^[Oo]\s*[hm]$/.test(str))return null;const m=TR.exec(str);if(!m)return null;
+  if(m[3]!==undefined)return +FX(m[3]);const h=+FX(m[1]),mi=m[2]!==undefined?+FX(m[2]):0;return mi<60?h*60+mi:null}
+const LAB=[['nb',/^not\s*billable$/i],['pe',/^to\s*confirm$/i],['ok',/^billable$/i]];
+function analyzeWords(words){
+  const ws=(words||[]).filter(w=>w&&w.bbox&&(w.text||'').trim()).map(w=>({t:w.text.trim(),x0:w.bbox.x0,x1:w.bbox.x1,yc:(w.bbox.y0+w.bbox.y1)/2,h:w.bbox.y1-w.bbox.y0}));
+  const lines=[];ws.sort((a,b)=>a.yc-b.yc).forEach(w=>{const L=lines.find(l=>Math.abs(l.yc-w.yc)<Math.max(l.h,w.h)*.6);
+    if(L){L.w.push(w);L.yc=(L.yc*(L.w.length-1)+w.yc)/L.w.length;L.h=Math.max(L.h,w.h)}else lines.push({yc:w.yc,h:w.h,w:[w]})});
+  const segs=[];lines.forEach(l=>{l.w.sort((a,b)=>a.x0-b.x0);let c=null;
+    l.w.forEach(w=>{if(c&&w.x0-c.x1<l.h*1.6){c.t+=' '+w.t;c.x1=w.x1}else{c=Object.assign({},w);segs.push(c)}})});
+  const labs=[],tims=segs.map(s=>({s,v:toMin(s.t)})).filter(x=>x.v!==null);
+  segs.forEach(s=>{const k=LAB.find(l=>l[1].test(s.t.replace(/\s+/g,' ')));if(k)labs.push({k:k[0],s})});
+  const r={},used=new Set();
+  labs.forEach(({k,s})=>{let best=null,bs=1e9;tims.forEach((t,i)=>{if(used.has(i))return;const dy=t.s.yc-s.yc,dx=Math.abs(t.s.x0-s.x0);
+    if(dy<=0||dy>s.h*8)return;const sc=dx+.4*dy;if(sc<bs&&dx<Math.max((s.x1-s.x0)*1.6,s.h*8)){bs=sc;best=i}});
+    if(best!==null){used.add(best);r[k]=tims[best].v}});
+  r.labels=labs.length;return r}
+function analyzeText(t){
+  t=(t||'').replace(/[\u2013\u2014\u2212]/g,'-');const L=[];
+  [['nb',/not\s*billable/i],['pe',/to\s*confirm/i],['ok',/(?<!not\s)billable/i]].forEach(([k,re])=>{const m=re.exec(t);if(m)L.push({k,i:m.index})});
+  L.sort((a,b)=>a.i-b.i);const first=L.length?L[0].i:0,r={},T=[];
+  const re=/(?<![A-Za-z0-9])[0-9OolI|]{1,3}\s*h(?:\s*[0-9OolI|]{1,2}\s*m)?(?![A-Za-z])|(?<![A-Za-z0-9])[0-9OolI|]{1,3}\s*m(?![A-Za-z])/gi;let x;
+  while((x=re.exec(t))){if(x.index>=first){const v=toMin(x[0]);if(v!==null)T.push(v)}}
+  L.forEach((l,n)=>{if(T[n]!==undefined)r[l.k]=T[n]});return r}
+function findDates(t){
+  t=(t||'').replace(/[\u2013\u2014\u2212~]/g,'-').replace(/(?<=\d)[Oo]|[Oo](?=\d)/g,'0').replace(/\s*-\s*/g,'-');
+  const re=/(20\d{2})-(\d{2})-(\d{2})/g,a=[];let m;
+  while((m=re.exec(t))){if(+m[2]>=1&&+m[2]<=12&&+m[3]>=1&&+m[3]<=31)a.push(m[0])}
+  let s=a[0],e=a[1]||a[0];if(s&&e&&s>e)[s,e]=[e,s];return {start:s,end:e}}
+function wordsOf(d){if(d.words&&d.words.length)return d.words;
+  return (d.blocks||[]).flatMap(b=>b.paragraphs||[]).flatMap(p=>p.lines||[]).flatMap(l=>l.words||[])}
+// OCR-END
+function prep(img,scale,mode){
+  const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*scale);c.height=Math.round(img.naturalHeight*scale);
+  const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(img,0,0,c.width,c.height);
+  const d=x.getImageData(0,0,c.width,c.height),p=d.data;let lo=255,hi=0,sum=0;
+  for(let i=0;i<p.length;i+=4){const g=mode==='min'?Math.min(p[i],p[i+1],p[i+2]):.299*p[i]+.587*p[i+1]+.114*p[i+2];p[i]=g;sum+=g;if(g<lo)lo=g;if(g>hi)hi=g}
+  const k=255/Math.max(1,hi-lo),dark=sum/(p.length/4)<110;
+  for(let i=0;i<p.length;i+=4){let g=Math.max(0,Math.min(255,(p[i]-lo)*k));if(dark)g=255-g;g=g>200?255:g;p[i]=p[i+1]=p[i+2]=g;p[i+3]=255}
+  x.putImageData(d,0,0);return c}
+const loadImg=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
+async function readCap(file){
+  if(!file||!file.type.startsWith('image/'))return toast('Subí una imagen');
+  const url=URL.createObjectURL(file);$('#capimg').src=url;
+  if(!window.Tesseract)return $('#capmsg').innerHTML='<span class="warn">No se pudo cargar el lector de imágenes (revisá tu conexión).</span>';
+  let pass=1;const msg=p=>$('#capmsg').textContent='Leyendo captura (pasada '+pass+')… '+Math.round(p*100)+'%';
+  msg(0);let r={},dt={},txt='';
+  try{
+    const img=await loadImg(url),W=img.naturalWidth;
+    const w=await Tesseract.createWorker('eng',1,{logger:m=>{if(m.status==='recognizing text')msg(m.progress)}});
+    const run=async(cv,psm)=>{await w.setParameters({tessedit_pageseg_mode:String(psm),preserve_interword_spaces:'1'});return (await w.recognize(cv,{},{text:true,blocks:true})).data};
+    const merge=d=>{const a=analyzeWords(wordsOf(d)),b=analyzeText(d.text);['ok','pe','nb'].forEach(k=>{if(r[k]===undefined)r[k]=a[k]!==undefined?a[k]:b[k]});txt+='\n'+(d.text||'')};
+    merge(await run(prep(img,Math.max(1,Math.min(3,3000/W)),'min'),11));
+    if(r.ok===undefined||r.pe===undefined){pass=2;msg(0);merge(await run(prep(img,Math.max(1,Math.min(3,2200/W)),'gray'),6))}
+    if(r.ok===undefined||r.pe===undefined){pass=3;msg(0);merge(await run(prep(img,1,'min'),4))}
+    await w.terminate();
+  }catch(e){console.error(e)}
+  const dd=findDates(txt);capSrc={start:dd.start,end:dd.end};
+  const set=(h,m,v)=>{$('#'+h).value=v===undefined?'':Math.floor(v/60);$('#'+m).value=v===undefined?'':v%60};
+  set('coh','com',r.ok);set('cph','cpm',r.pe);
+  $('#cdate').value=dd.end||today();
+  $('#caprange').textContent=dd.start?'Rango detectado: '+(dd.start===dd.end?dmy(dd.start):dmy(dd.start)+' – '+dmy(dd.end)):'No encontré el rango de fechas: elegí la fecha a mano.';
+  $('#capnb').textContent=r.nb!==undefined?'Not billable detectado: '+hm(r.nb/60)+' (no se registra).':'';
+  const ok=r.ok!==undefined,pe=r.pe!==undefined;
+  $('#capmsg').innerHTML=(ok&&pe?'¡Listo! Leí Billable y To confirm. Revisá los valores y registrá.':'<span class="warn">No pude leer '+(!ok&&!pe?'ningún valor':!ok?'Billable':'To confirm')+': completalo a mano.</span>');
+  $('#cap').classList.remove('hide');
+}
+function capClose(){$('#cap').classList.add('hide');$('#capmsg').textContent='';$('#capfile').value='';capSrc=null}
+$('#capfile').onchange=e=>readCap(e.target.files[0]);
+const dz=$('#drop');
+['dragenter','dragover'].forEach(v=>dz.addEventListener(v,e=>{e.preventDefault();dz.classList.add('on')}));
+['dragleave','drop'].forEach(v=>dz.addEventListener(v,e=>{e.preventDefault();dz.classList.remove('on')}));
+dz.addEventListener('drop',e=>readCap(e.dataTransfer.files[0]));
+document.addEventListener('paste',e=>{const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));if(it)readCap(it.getAsFile())});
+$('#capcancel').onclick=capClose;
+$('#capsave').onclick=()=>{
+  const date=$('#cdate').value;if(!date)return toast('Elegí una fecha');
+  const a=(capSrc&&capSrc.start)||date,b=(capSrc&&capSrc.end)||date;
+  const note='Captura HabiTime'+(a!==b?' '+dmy(a)+' – '+dmy(b):'');
+  let n=0,upd=false;
+  [['ok','coh','com'],['pe','cph','cpm']].forEach(([st,h,m])=>{
+    const t=mins($('#'+h).value,$('#'+m).value);if(!t)return;
+    const src='cap:'+a+'/'+b+':'+st,i=S.entries.findIndex(e=>e.src===src);
+    const e={id:i>=0?S.entries[i].id:String(Date.now()+n),date,h:Math.floor(t/60),m:t%60,st,note,src};
+    if(i>=0){S.entries[i]=e;upd=true}else S.entries.push(e);n++;
+  });
+  if(!n)return toast('No hay horas para registrar');
+  save();capClose();render();toast(upd?'Captura actualizada':'Horas registradas');
+};
+
+
+// Chispitas al tocar botones
+(()=>{const rm=matchMedia('(prefers-reduced-motion:reduce)'),N=['heart','star','sparkle','flower','heart'];
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||rm.matches)return;
+  const r=b.getBoundingClientRect(),x=e.clientX||r.left+r.width/2,y=e.clientY||r.top+r.height/2;
+  for(let i=0;i<8;i++){
+    const d=document.createElement('div');d.className='fx';d.style.left=x+'px';d.style.top=y+'px';
+    d.innerHTML='<svg viewBox="0 0 24 24"><use href="#i-'+N[i%N.length]+'"/></svg>';document.body.appendChild(d);
+    const a=Math.PI*2*i/8+Math.random()*.6,k=34+Math.random()*34;
+    d.animate([{transform:'translate(0,0) scale(.3) rotate(0)',opacity:1},{transform:'translate('+Math.cos(a)*k+'px,'+(Math.sin(a)*k-14)+'px) scale(1.1) rotate('+(Math.random()*160-80)+'deg)',opacity:0}],{duration:650+Math.random()*250,easing:'cubic-bezier(.2,.8,.4,1)'}).onfinish=()=>d.remove();
+  }
+});})();
+
+
+// Solapas
+(()=>{S.shut=S.shut||{};const cards=[...document.querySelectorAll('.card')];
+function label(){const any=cards.some(c=>!c.classList.contains('shut'));$('#foldtxt').textContent=any?'Contraer todo':'Expandir todo'}
+function set(c,shut){c.classList.add('anim');c.classList.toggle('shut',shut);S.shut[c.dataset.k]=shut;
+  c.querySelector(':scope>h2').setAttribute('aria-expanded',!shut);setTimeout(()=>c.classList.remove('anim'),420);save();label()}
+cards.forEach((c,i)=>{const h=c.querySelector(':scope>h2');if(!h)return;
+  const cb=document.createElement('div'),inn=document.createElement('div');cb.className='cb';inn.className='cbi';cb.appendChild(inn);
+  while(h.nextSibling)inn.appendChild(h.nextSibling);c.appendChild(cb);
+  h.insertAdjacentHTML('beforeend','<span class="chev"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span>');
+  h.setAttribute('role','button');h.tabIndex=0;c.dataset.k='c'+i;
+  const sh=!!S.shut[c.dataset.k];c.classList.toggle('shut',sh);h.setAttribute('aria-expanded',!sh);
+  const tg=()=>set(c,!c.classList.contains('shut'));
+  h.onclick=tg;h.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tg()}};
+  c.addEventListener('click',e=>{if(e.target===c&&e.offsetY<30)tg()});
+});
+$('#fold').onclick=()=>{const close=cards.some(c=>!c.classList.contains('shut'));cards.forEach(c=>{if(c.dataset.k)set(c,close)})};
+label();})();
+
+
+// Comparador de formas de cobro
+const METH=[
+ {k:'binance',n:'Binance P2P',ic:'coin',ref:'p2p',fee:0,fix:0,spr:0,src:'estimado',note:'Vendés USDT a otra persona al precio del anuncio: sin comisión de Binance, el costo está en el precio que elijas. Si cobrás por OnTop u otra plataforma, esa comisión va en la Configuración.'},
+ {k:'mep',n:'Dólar MEP (broker / home banking)',ic:'target',ref:'mep',fee:.5,fix:0,spr:0,src:'estimado',note:'Comprás bonos y los vendés en pesos. Cada broker o banco cobra distinto: revisá el tuyo.'},
+ {k:'banco',n:'Banco argentino (transferencia internacional)',ic:'bank',ref:'oficial',fee:0,fix:10,spr:0,src:'dato 2026',note:'Los bancos locales no pueden cobrar por acreditar divisas del exterior, pero sí trasladar costos del banco corresponsal (USD fijos). Vendés al dólar oficial.'},
+ {k:'mp',n:'Mercado Pago (dólar oficial)',ic:'wallet',ref:'oficial',fee:1,fix:0,spr:0,src:'dato 2025',note:'Compra y venta de dólares en la app con 1% de comisión sobre el monto en pesos (dato de prensa de 2025: verificá el actual).'},
+ {k:'payoneer',n:'Payoneer → CBU/CVU en pesos',ic:'wallet',ref:'oficial',fee:2,fix:0,spr:0,src:'dato 2026',note:'Retiro en ARS con comisión de hasta 2% según Payoneer. La conversión usa su propio tipo de cambio, cercano al oficial.'},
+ {k:'prex',n:'Payoneer → Prex (instantáneo)',ic:'wallet',ref:'mep',fee:2,fix:0,spr:0,src:'dato 2026',note:'Retiro instantáneo desde Payoneer con 2% de comisión y cotización tipo MEP.'},
+ {k:'bitso',n:'Payoneer → Bitso',ic:'coin',ref:'ccl',fee:2.9,fix:0,spr:0,src:'dato 2026',note:'Comisión de 2,9% y cotización más cercana al blue o CCL, según La Nación (oct. 2026).'},
+ {k:'lemon',n:'Lemon (cuenta en USD → USDT)',ic:'sparkle',ref:'cripto',fee:1.5,fix:0,spr:0,src:'dato 2026',note:'Recibís por ACH con 1,5% (por wire: 1,5% + USD 12) y la apertura cuesta USD 4. Vendés el USDT a cotización cripto.'},
+ {k:'takenos',n:'Takenos (USDC / USDT)',ic:'wallet',ref:'cripto',fee:0,fix:0,spr:1,src:'estimado',note:'Recibir por ACH no tiene comisión; el spread al pasar a pesos es una estimación, ajustalo con lo que veas en la app.'},
+ {k:'paypal',n:'PayPal → banco argentino',ic:'wallet',ref:'oficial',fee:4.5,fix:12.1,spr:0,src:'dato 2026',note:'Conversión con 4,5% más USD 10 + IVA por retiro a cuenta bancaria, al dólar oficial.'},
+ {k:'deel',n:'Deel / Remote (retiro a banco)',ic:'file',ref:'oficial',fee:2,fix:1,spr:0,src:'estimado',note:'Spread estimado de 1,5-3% sobre el interbancario y USD 0-2 por retiro, según una comparativa de 2026.'}
+];
+async function fetchRates(){
+  try{
+    const c=new AbortController();setTimeout(()=>c.abort(),7000);
+    const j=await (await fetch('https://dolarapi.com/v1/dolares',{signal:c.signal})).json(),M={oficial:'oficial',bolsa:'mep',contadoconliqui:'ccl',cripto:'cripto',blue:'blue'},R={};
+    j.forEach(d=>{if(M[d.casa]&&d.compra>0)R[M[d.casa]]=d.compra});
+    if(Object.keys(R).length){R.time=new Date().toISOString();S.rates=R;save();render()}
+  }catch(e){}
+}
+function refRate(r){
+  if(r==='p2p')return S.fx;const R=S.rates||{};if(R[r]>0)return R[r];
+  return S.fx*({oficial:.96,mep:.99,ccl:1,cripto:1,blue:.99}[r]||1);
+}
+function buildCmp(){
+  const L=$('#cmplist');if(!L)return;
+  L.innerHTML=METH.map(m=>`<div class="opt" id="o-${m.k}">
+    <div class="oh"><svg class="ic"><use href="#i-${m.ic}"/></svg>${m.n}<span class="tag best tbest hide"><svg class="ic" style="width:1.1em;height:1.1em"><use href="#i-crown"/></svg> Más pesos</span><span class="tag low tlow hide">Menor comisión</span><span class="tag">${m.src}</span></div>
+    <div class="ores"><b class="got"></b><span class="ocost"></span></div>
+    <div class="ofields">
+      <div><label>Comisión %</label><input type="number" step="0.01" min="0" data-k="${m.k}" data-f="fee"></div>
+      <div><label>Fijo (USD)</label><input type="number" step="0.01" min="0" data-k="${m.k}" data-f="fix"></div>
+      <div><label>Spread %</label><input type="number" step="0.01" min="0" data-k="${m.k}" data-f="spr"></div>
+      <div><label>Cotización (ARS)</label><input type="number" step="0.01" min="0" data-k="${m.k}" data-f="rate"></div>
+    </div><p class="note">${m.note}</p></div>`).join('');
+  L.addEventListener('input',e=>{const t=e.target,k=t.dataset.k;if(!k)return;
+    S.opt=S.opt||{};S.opt[k]=S.opt[k]||{};const v=parseFloat(t.value);
+    if(t.dataset.f==='rate'&&!(v>0))delete S.opt[k].rate;else S.opt[k][t.dataset.f]=isNaN(v)?0:v;save();cmp()});
+  $('#cmpusd').oninput=cmp;$('#cmpref').onclick=getFx;
+  $('#cmpreset').onclick=()=>{S.opt={};save();cmp();toast('Valores restaurados')};
+}
+function cmp(){
+  const L=$('#cmplist');if(!L||!L.children.length)return;
+  const T=totals(filtered()),inp=parseFloat($('#cmpusd').value),usd=inp>0?inp:(T.u>0?T.u:100),o=S.opt||{};
+  const rows=METH.map(m=>{const c=o[m.k]||{},fee=c.fee!==undefined?c.fee:m.fee,fix=c.fix!==undefined?c.fix:m.fix,spr=c.spr!==undefined?c.spr:m.spr,base=c.rate>0?c.rate:refRate(m.ref);
+    return {m,fee,fix,spr,base,got:Math.max(0,usd*(1-fee/100)-fix)*base*(1-spr/100),exp:fee+fix/usd*100}});
+  const perfect=usd*Math.max(...rows.map(r=>r.base));
+  const sorted=[...rows].sort((a,b)=>b.got-a.got),low=[...rows].sort((a,b)=>a.exp-b.exp)[0],bin=rows[0],best=sorted[0];
+  rows.forEach(r=>{const el=$('#o-'+r.m.k);el.style.order=sorted.indexOf(r);el.classList.toggle('best',r===best);
+    el.querySelector('.got').textContent=ars(r.got);
+    el.querySelector('.ocost').textContent='Costo total '+nf((1-r.got/perfect)*100,1)+'% vs. mejor cotización';
+    el.querySelector('.tbest').classList.toggle('hide',r!==best);el.querySelector('.tlow').classList.toggle('hide',r!==low);
+    el.querySelectorAll('input').forEach(i=>{if(document.activeElement!==i){const v=r[i.dataset.f==='rate'?'base':i.dataset.f];i.value=Math.round(v*100)/100}})});
+  $('#cmpinfo').textContent='Comparando con '+usd_(usd)+(inp>0?'':(T.u>0?' (tu total confirmado del período)':' (monto de ejemplo)'))+'. '+(S.rates&&S.rates.time?'Cotizaciones de referencia: '+new Date(S.rates.time).toLocaleString('es-AR')+'.':'Cotizaciones de referencia estimadas desde tu valor de Binance P2P: actualizá para traer las reales.');
+  const d=best.got-bin.got;
+  $('#cmprec').innerHTML=(best===bin?`<b>Binance P2P</b> es la que más pesos te deja: <b>${ars(best.got)}</b>.`:
+    `Te conviene <b>${best.m.n}</b>: recibirías <b>${ars(best.got)}</b>, o sea <b>${ars(d)}</b> más (${nf(d/bin.got*100,1)}%) que con Binance P2P.`)+
+    `<br>La que menos comisión cobra es <b>${low.m.n}</b> (${nf(low.exp,2)}% en total), aunque no siempre es la que más pesos deja porque también cuenta la cotización que te aplican.`;
+}
+const usd_=n=>'USD '+nf(n);
+buildCmp();
+
+// Init
+applyTheme();sync();
+$('#date').value=today();$('#fmonth').value=today().slice(0,7);
+render();
+if(!S.fxTime||Date.now()-new Date(S.fxTime)>0)getFx();
+
+// Íconos propios: cambia los emojis por SVG
+(()=>{const M={"🌸": "flower", "🌙": "moon", "☀": "sun", "✨": "sparkle", "🎀": "bow", "💫": "refresh", "💖": "heart", "📄": "file", "📋": "copy", "📒": "book", "🧮": "calc", "✏": "pencil", "✍": "pencil", "💾": "save", "⏪": "rewind", "🗂": "folder", "⚡": "bolt", "📆": "calendar", "📅": "calendar", "⏱": "clock", "🕒": "clock", "💵": "dollar", "🇦🇷": "coin", "🎯": "target", "🎉": "sparkle", "🗑": "trash", "🌱": "sprout", "⚠": "warn", "💭": "sparkle", "⭐": "star"},R=/(🇦🇷|[🌸🌙☀✨🎀💫💖📄📋📒🧮✏✍💾⏪🗂⚡📆📅⏱🕒💵🎯🎉🗑🌱⚠💭⭐])\uFE0F?/gu;
+const T=new RegExp(R.source,'u'),SV=n=>`<svg class="ic"><use href="#i-${n}"/></svg>`;
+function fix(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>/^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode.nodeName)||!T.test(n.nodeValue)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});R.lastIndex=0;
+const a=[];while(w.nextNode())a.push(w.currentNode);
+a.forEach(n=>{R.lastIndex=0;const sp=document.createElement('span');sp.style.display='contents';sp.innerHTML=n.nodeValue.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(R,(_,e)=>SV(M[e]));n.replaceWith(sp)})}
+let busy=false;const run=()=>{if(busy)return;busy=true;fix(document.body);busy=false};
+new MutationObserver(run).observe(document.body,{childList:true,subtree:true,characterData:true});run();})();
+</script>
+</body>
+</html>
