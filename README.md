@@ -1,6 +1,6 @@
 # ⏱️💖 CazaHoras · Horas, USD y Pesos al Día
 
-<img width="958" height="920" alt="image" src="https://github.com/user-attachments/assets/8228ace5-7ae4-4e45-87c8-643695f92e6e" />
+<img width="1275" height="930" alt="image" src="https://github.com/user-attachments/assets/29f3e7d6-1b7e-4837-a71c-dc390ba5d3af" />
 
 > **CazaHoras** es una app web personal diseñada para registrar jornadas, calcular ingresos por hora en **USD / USDT** y estimar su conversión a **Pesos Argentinos (ARS)** vía **Binance P2P**, con **personalización visual**, seguimiento de metas y exportación a **PDF**.
 
