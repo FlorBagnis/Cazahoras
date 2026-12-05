@@ -364,20 +364,25 @@ html[data-style=m] .cal-f{border-top:1px solid var(--line)}
 html[data-style=m] .cal-b{border-radius:8px}
 
 /* ===== Visor de PDF ===== */
-#pv{position:fixed;inset:0;z-index:65;display:none;place-items:center;padding:16px;background:rgba(30,15,35,.5);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#pv{position:fixed;inset:0;z-index:65;display:none;place-items:center;padding:12px;background:rgba(30,15,35,.5);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 #pv.on{display:grid;animation:dfade .2s}
-.pvbox{position:relative;width:min(920px,100%);height:min(92vh,1100px);display:flex;flex-direction:column;background:var(--inp);border:2px solid var(--line);border-radius:26px;box-shadow:var(--sh);overflow:hidden;animation:dpop .3s cubic-bezier(.3,1.5,.5,1)}
+.pvbox{position:relative;width:100%;max-width:1500px;height:100%;display:flex;flex-direction:column;background:var(--inp);border:2px solid var(--line);border-radius:26px;box-shadow:var(--sh);overflow:hidden;animation:dpop .3s cubic-bezier(.3,1.5,.5,1)}
 .pvh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px 12px 20px;border-bottom:2px dashed var(--line);background:linear-gradient(90deg,var(--pink2),var(--bg2))}
 .pvh h3{margin:0;font-family:Fredoka,Inter,sans-serif;color:var(--pink);font-size:1.2rem;font-weight:600}
 .pvh .note{flex:1;min-width:110px}
 .pvact{display:flex;gap:8px;align-items:center}
 #pvx{padding:10px 12px}#pvx .ic{margin:0}
 #pvdl{animation:glow 2.6s ease-in-out infinite}
-.pvbody{flex:1;overflow:auto;overscroll-behavior:contain;padding:20px;display:flex;flex-direction:column;align-items:center;gap:18px;background:var(--bg2);scrollbar-width:thin;scrollbar-color:var(--pink) transparent}
+.pvbody{flex:1;overflow:auto;overscroll-behavior:contain;padding:20px;display:flex;flex-direction:column;align-items:flex-start;gap:18px;background:var(--bg2);scrollbar-width:thin;scrollbar-color:var(--pink) transparent}
 .pvbody::-webkit-scrollbar{width:8px}.pvbody::-webkit-scrollbar-thumb{background:var(--pink);border-radius:999px}
-.pvbody canvas{display:block;width:100%;max-width:760px;height:auto;border-radius:6px;background:#fff;box-shadow:0 10px 28px rgba(90,42,68,.2);animation:dpop .35s ease-out both}
+.pvbody canvas{display:block;flex:none;margin:0 auto;max-width:none;height:auto;border-radius:6px;background:#fff;box-shadow:0 10px 28px rgba(90,42,68,.2);animation:dpop .35s ease-out both}
 .pvbody iframe{width:100%;height:100%;min-height:60vh;border:0;border-radius:10px;background:#fff}
-.pvpg{font-size:.7rem;font-weight:700;color:var(--mute);margin-top:-10px}
+.pvpg{font-size:.7rem;font-weight:700;color:var(--mute);margin:-10px auto 0}
+.pvz{display:flex;align-items:center;gap:4px}
+.pvz button{padding:8px 10px}.pvz .ic{margin:0;width:1.1em;height:1.1em;stroke-width:2.6}
+#pvzl{min-width:48px;text-align:center;font-size:.78rem;font-weight:700;color:var(--pink);cursor:pointer;user-select:none}
+html[data-style=m] #pvzl{color:var(--ink)}
+@media(max-width:680px){.pvz{order:2}.pvact{flex-wrap:wrap}}
 .pvload{position:absolute;inset:0;z-index:2;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;background:var(--inp)}
 .pvload.on{display:flex}
 .pvic{width:88px;height:88px;display:grid;place-items:center;border-radius:50%;background:var(--pink2);animation:pvb 1.2s ease-in-out infinite}
@@ -609,7 +614,7 @@ html[data-style=m] .bgt{font-family:'Space Grotesk',ui-monospace,monospace;font-
 <div id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgt"><div class="askbox dlgbox"><h3 id="dlgt"></h3><p class="note" id="dlgx"></p><input id="dlgi" type="text" maxlength="40"><div class="row"><button class="ghost" id="dlgno">Cancelar</button><button id="dlgok">Aceptar</button></div></div></div>
 <div id="pv" role="dialog" aria-modal="true" aria-labelledby="pvt"><div class="pvbox">
   <div class="pvh"><h3 id="pvt">📄 Vista previa</h3><span class="note" id="pvinfo"></span>
-    <div class="pvact"><button id="pvdl">💾 Descargar PDF</button><button class="ghost" id="pvx" aria-label="Cerrar"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
+    <div class="pvact"><div class="pvz"><button class="ghost sm" id="pvzo" aria-label="Alejar"><svg class="ic" viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button><span id="pvzl" title="Volver al ancho de la ventana">100%</span><button class="ghost sm" id="pvzi" aria-label="Acercar"><svg class="ic" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></button></div><button id="pvdl">💾 Descargar PDF</button><button class="ghost" id="pvx" aria-label="Cerrar"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
   <div class="pvbody" id="pvbody"></div>
   <div class="pvload" id="pvload"><div class="pvic"><svg class="ic"><use href="#i-flower"/></svg></div><b id="pvmsg"></b><div class="pvbar"><i></i></div><span class="note" id="pvsub"></span></div>
 </div></div>
@@ -906,13 +911,16 @@ function buildPdf(){
 (()=>{const TX={f:{load:['Armando tu PDF ✨','Juntando tus horas 💖','Poniendo moñitos 🎀','Ya casi está 🌸'],sub:'Un segundito, lo estamos dejando divino',dl:'Descargando tu PDF 💖',dlsub:'Se guarda como resumen-freelance.pdf',ok:'¡PDF descargado! 💖'},
   m:{load:['Generando PDF…','Procesando registros…','Calculando totales…','Preparando vista previa…'],sub:'Esto tarda solo unos segundos',dl:'Descargando PDF…',dlsub:'Archivo: resumen-freelance.pdf',ok:'PDF descargado'}};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),T=()=>TX[document.documentElement.dataset.style==='m'?'m':'f'];
-let doc=null,url=null,tick=null,busy=false;
+let doc=null,url=null,tick=null,busy=false,zoom=1;
+const fitW=()=>Math.max(240,Math.min(1150,$('#pvbody').clientWidth-40));
+function applyZoom(){const w=Math.round(fitW()*zoom);$('#pvbody').querySelectorAll('canvas').forEach(c=>c.style.width=w+'px');$('#pvzl').textContent=Math.round(zoom*100)+'%'}
+const setZoom=z=>{zoom=Math.max(.5,Math.min(2.5,Math.round(z*4)/4));applyZoom()};
 function loading(kind){const t=T(),L=kind==='dl'?[t.dl]:t.load;let i=0;clearInterval(tick);
   $('#pvmsg').textContent=L[0];$('#pvsub').textContent=kind==='dl'?t.dlsub:t.sub;$('#pvload').classList.add('on');
   if(L.length>1)tick=setInterval(()=>{i=(i+1)%L.length;$('#pvmsg').textContent=L[i]},800)}
 function loaded(){clearInterval(tick);$('#pvload').classList.remove('on')}
 function close(){if(busy)return;$('#pv').classList.remove('on');loaded();$('#pvbody').innerHTML='';if(url)URL.revokeObjectURL(url);url=null;doc=null;document.removeEventListener('keydown',kd,true)}
-function kd(e){if(e.key==='Escape'){e.preventDefault();close()}}
+function kd(e){if(e.key==='Escape'){e.preventDefault();close()}else if(!busy&&(e.key==='+'||e.key==='=')){e.preventDefault();setZoom(zoom+.25)}else if(!busy&&e.key==='-'){e.preventDefault();setZoom(zoom-.25)}}
 let lib=null;
 async function pdfjs(){if(lib)return lib;
   try{const v='4.10.38',m=await Promise.race([import('https://cdn.jsdelivr.net/npm/pdfjs-dist@'+v+'/build/pdf.min.mjs'),sleep(8000).then(()=>{throw 0})]);
@@ -920,16 +928,16 @@ async function pdfjs(){if(lib)return lib;
 async function show(){const B=$('#pvbody'),n=doc.getNumberOfPages();
   $('#pvinfo').textContent=n+(n===1?' página':' páginas')+' · resumen-freelance.pdf';
   const L=await pdfjs();
-  if(L){try{const pdf=await L.getDocument({data:doc.output('arraybuffer')}).promise,w=Math.min(760,B.clientWidth-24),dpr=Math.min(2.5,(window.devicePixelRatio||1)*1.5);
-    for(let i=1;i<=pdf.numPages;i++){const pg=await pdf.getPage(i),v0=pg.getViewport({scale:1}),vp=pg.getViewport({scale:w/v0.width*dpr});
+  if(L){try{const pdf=await L.getDocument({data:doc.output('arraybuffer')}).promise,w=Math.min(2600,Math.round(fitW()*(window.devicePixelRatio||1)*1.6));
+    for(let i=1;i<=pdf.numPages;i++){const pg=await pdf.getPage(i),v0=pg.getViewport({scale:1}),vp=pg.getViewport({scale:w/v0.width});
       const c=document.createElement('canvas');c.width=Math.floor(vp.width);c.height=Math.floor(vp.height);c.setAttribute('aria-label','Página '+i);
       await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;B.appendChild(c);
       if(pdf.numPages>1)B.insertAdjacentHTML('beforeend','<div class="pvpg">Página '+i+' de '+pdf.numPages+'</div>')}
-    return}catch(e){console.error(e);B.innerHTML=''}}
+    applyZoom();return}catch(e){console.error(e);B.innerHTML=''}}
   url=doc.output('bloburl');const f=document.createElement('iframe');f.title='Vista previa del PDF';f.src=url;B.appendChild(f)}
 $('#pdf').onclick=async()=>{
   if(!window.jspdf)return toast('No se pudo cargar jsPDF (revisá tu conexión)');
-  $('#pvbody').innerHTML='';$('#pvinfo').textContent='';$('#pv').classList.add('on');document.addEventListener('keydown',kd,true);
+  zoom=1;$('#pvzl').textContent='100%';$('#pvbody').innerHTML='';$('#pvinfo').textContent='';$('#pv').classList.add('on');document.addEventListener('keydown',kd,true);
   busy=true;loading('load');const t0=Date.now();await sleep(80);
   try{doc=buildPdf();await show()}catch(e){console.error(e);busy=false;close();return toast('No se pudo armar el PDF')}
   await sleep(Math.max(0,1100-(Date.now()-t0)));busy=false;loaded();$('#pvdl').focus()};
@@ -937,6 +945,8 @@ $('#pvdl').onclick=async()=>{if(!doc||busy)return;busy=true;loading('dl');await 
   try{doc.save('resumen-freelance.pdf')}catch(e){console.error(e)}
   await sleep(300);busy=false;loaded();close();toast(T().ok)};
 $('#pvx').onclick=close;
+$('#pvzi').onclick=()=>setZoom(zoom+.25);$('#pvzo').onclick=()=>setZoom(zoom-.25);$('#pvzl').onclick=()=>setZoom(1);
+addEventListener('resize',()=>{if($('#pv').classList.contains('on'))applyZoom()});
 $('#pv').onclick=e=>{if(e.target.id==='pv')close()};})();
 
 
