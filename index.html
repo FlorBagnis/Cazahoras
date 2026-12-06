@@ -586,6 +586,7 @@ button,.dd-btn,.cal-d,.cal-b,.cal-n,.dd-opt{touch-action:manipulation}
     <div class="pdays" id="pl-days"></div>
     <div class="grid pstats" id="pl-stats"></div>
     <div class="psum" id="pl-sum"></div>
+    <div class="psum hide" id="pl-rec"></div>
     <div class="plist" id="pl-list"></div>
   </div>
   <div class="row">
@@ -718,6 +719,11 @@ button,.dd-btn,.cal-d,.cal-b,.cal-n,.dd-opt{touch-action:manipulation}
   <div class="row"><button class="ghost" id="sy-exp">Copiar mis datos (sin internet)</button></div>
   <p class="note">Quien tenga tu código puede ver tus horas: no lo compartas. Si editás en los dos dispositivos sin conexión, queda lo último que se guardó.</p>
 </section>
+<section class="card">
+  <h2>🏆 Historial de metas</h2>
+  <p class="note">Cada vez que superás la meta de un período de facturación, queda guardada acá.</p>
+  <div id="hist" style="display:flex;flex-direction:column;gap:12px;margin-top:12px"></div>
+</section>
 <footer class="by"><span>Creado by <b>Flor Bagnis</b></span><svg class="lv" aria-hidden="true"><use href="#i-love"/></svg></footer>
 </div>
 <div id="ask"><div class="askbox"><h3>Elegí tu estilo</h3><p class="note">Podés cambiarlo cuando quieras en Configuración.</p><div class="row" style="justify-content:center"><button data-s="f">Femenino</button><button data-s="m" class="mbtn">Masculino</button></div></div></div>
@@ -739,7 +745,7 @@ if(!S.jobs||!S.jobs.length){S.jobs=[{id:'j1',name:'Mi trabajo',rate:S.rate,fee:S
 S.entries.forEach(e=>{if(!e.job)e.job=S.jobs[0].id});
 if(!S.jobs.some(j=>j.id===S.cur))S.cur=S.jobs[0].id;
 const persist=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
-const syncData=()=>({jobs:S.jobs,entries:S.entries,goal:S.goal,rate:S.rate,fee:S.fee,plan:S.plan});
+const syncData=()=>({jobs:S.jobs,entries:S.entries,goal:S.goal,rate:S.rate,fee:S.fee,plan:S.plan,hist:S.hist,histX:S.histX});
 const dataStr=()=>JSON.stringify(syncData());
 let _pt=null;
 const save=()=>{try{const d=dataStr();if(d!==S._h){S._h=d;S.mt=Date.now()}}catch(e){}persist();if(S.sid){clearTimeout(_pt);_pt=setTimeout(syPush,1200)}};
@@ -921,7 +927,7 @@ function render(){
     <td data-label="Nota"><b>${esc(J(e.job).name)}</b>${e.note?' · '+esc(e.note):''}</td><td class="n" data-label="USD">${nf(u)}</td><td class="n" data-label="ARS">${nf(u*S.fx)}</td>
     <td class="act"><button class="ghost sm" onclick="edit('${e.id}')">✏️</button> <button class="ghost sm" onclick="del('${e.id}')">🗑️</button></td></tr>`}).join('')
     :'<tr><td colspan="8" class="note" style="text-align:center;padding:22px">Todavía no hay jornadas en este período 🌱</td></tr>';
-  sim();cmp();sched();planRender();
+  sim();cmp();sched();planRender();histCheck(T);histRender();
 }
 
 function entry(){
@@ -1006,15 +1012,24 @@ function planCalc(){
   if(rem>1e-6||!lastE){R.state='nocap';return R}
   // los días que quedan hasta el cierre también se muestran, para poder cargarles horas
   if(R.end)for(let g=R.list.length;d<=R.end&&g<400;g++,d.setDate(d.getDate()+1))R.list.push({d:new Date(d),h:0,c:cap(d,g,h)});
-  R.lastE=lastE;R.last=lastE.d;R.n=R.list.filter(x=>x.h>0).length;
+  R.lastE=lastE;R.last=lastE.d;R.n=R.list.filter(x=>x.h>0).length;R.planned=R.need;
   if(R.end){
     const total=hh=>{let s=0,i=0;for(const q=new Date(start);q<=R.end;q.setDate(q.getDate()+1),i++)s+=cap(q,i,hh);return s};
-    R.fit=R.last<=R.end;R.capEnd=total(h);R.daysLeft=Math.round((R.end-R.last)/864e5);
+    R.fit=R.last<=R.end;R.capEnd=total(h);R.planned=R.capEnd;R.daysLeft=Math.round((R.end-R.last)/864e5);
     if(!R.fit){
       if(total(24)+1e-6<R.need)R.hNeeded=null;
-      else{let lo=h,hi=24;for(let k=0;k<30;k++){const mid=(lo+hi)/2;if(total(mid)>=R.need)hi=mid;else lo=mid}R.hNeeded=hi}}}
+      else{let lo=h,hi=24;for(let k=0;k<30;k++){const mid=(lo+hi)/2;if(total(mid)>=R.need)hi=mid;else lo=mid}R.hNeeded=hi}
+      // recomendación: 1 hora más por día, en orden, solo en los días que trabajás (los no marcados no cuentan)
+      const el=[];let left=R.need-R.capEnd,i2=0;
+      for(const q=new Date(start);q<=R.end;q.setDate(q.getDate()+1),i2++){const c=cap(q,i2,h);if(c>0)el.push({d:new Date(q),c,x:0,lim:q.getDay()===0?Math.max(0,24-p.sun):24})}
+      for(let r=0;r<24&&left>1e-6;r++)for(const z of el){if(left<=1e-6)break;const a=Math.min(1,z.lim-z.c-z.x,left);if(a>0){z.x+=a;left-=a}}
+      R.rec={days:el.filter(z=>z.x>0),left:Math.max(0,left),none:!el.length}}}
   return R;
 }
+function recText(R){if(!R.rec)return '';const r=R.rec;
+  if(r.none)return 'No hay días marcados para sumar horas: activá algún día o cargá horas en las fechas.';
+  return 'Para llegar a la meta sumá horas extra, de a 1 hora más por día, solo en los días que trabajás (los días sin marcar no cuentan): '+
+    r.days.map(z=>fday(z.d)+' '+fdm(z.d)+' +'+hm(z.x)).join(' · ')+'.'+(r.left>1e-6?' Aun así te seguirían faltando '+hm(r.left)+'.':'')}
 function planRender(){
   const R=planCalc(),p=R.p,td=today();
   $('#pl-days').innerHTML=PD.map(([n,w])=>`<button type="button" class="sm${p.d[w]?'':' off'}" data-w="${w}" aria-pressed="${!!p.d[w]}">${n}</button>`).join('');
@@ -1027,20 +1042,22 @@ function planRender(){
   else{
     stats=stat('⏱️ Horas que te faltan',hm(R.need),nf(R.need)+' h')+
       stat('📅 Días de trabajo',R.n+(R.n===1?' día':' días'),'Promedio '+hm(R.need/R.n)+' por día')+
+      stat('🕒 Horas de tu plan',hm(R.planned),R.end?(R.planned>=R.need-1e-6?'Te sobran '+hm(R.planned-R.need):'Te faltan '+hm(R.need-R.planned)):'Lo justo para la meta')+
       stat('🎯 Llegás a la meta el',fday(R.last)+' '+fdm(R.last),R.end?'Cierre del período: '+fdm(R.end):'Sin fecha de cierre en este filtro');
     if(!R.end)sum='Este filtro no tiene fecha de cierre, así que el plan arranca '+(p.from==='today'?'hoy':'mañana')+' y sigue hasta completar las horas.';
-    else if(R.fit){cls='ok';sum='✅ Con este ritmo llegás a la meta el <b>'+fday(R.last)+' '+fdm(R.last)+'</b>'+(R.daysLeft>0?', '+R.daysLeft+(R.daysLeft===1?' día':' días')+' antes del cierre ('+fdm(R.end)+').':', justo el último día del período.')}
-    else{cls='bad';sum='⚠️ Con este ritmo no llegás dentro del período: hasta el cierre ('+fdm(R.end)+') podés sumar <b>'+hm(R.capEnd)+'</b> y te faltarían <b>'+hm(R.need-R.capEnd)+'</b>. '+
-      (R.hNeeded?'Para llegar a tiempo necesitás unas <b>'+hm(R.hNeeded)+' por día</b>.':'Ni trabajando 24 h por día alcanzaría.')+' Abajo ves cómo seguiría el plan después del cierre.'}
+    else if(R.fit){cls='ok';sum='✅ Con este ritmo llegás a la meta el <b>'+fday(R.last)+' '+fdm(R.last)+'</b>'+(R.daysLeft>0?', '+R.daysLeft+(R.daysLeft===1?' día':' días')+' antes del cierre ('+fdm(R.end)+').':', justo el último día del período.')+' Tu plan suma <b>'+hm(R.planned)+'</b> y necesitás <b>'+hm(R.need)+'</b>'+(R.planned-R.need>1e-6?' (te sobran '+hm(R.planned-R.need)+').':'.')}
+    else{cls='bad';sum='⚠️ Tu plan suma <b>'+hm(R.capEnd)+'</b> hasta el cierre ('+fdm(R.end)+') y necesitás <b>'+hm(R.need)+'</b>: te faltan <b>'+hm(R.need-R.capEnd)+'</b>. Para llegar tenés que hacer <b>'+hm(R.need-R.capEnd)+' más</b>'+
+      (R.hNeeded?' (o unas <b>'+hm(R.hNeeded)+' por día</b> en los días sin horas cargadas).':'. Ni trabajando 24 h por día alcanzaría.')+' Abajo ves cómo seguiría el plan después del cierre.'}
     list=R.list.map(x=>{const w=x.d.getDay(),iso=isoD(x.d),isT=iso===td,late=R.end&&x.d>R.end,last=x===R.lastE,ov=p.o[iso],free=x.h<=0&&!last;
       const dflt=dayCap(x.d,p,Math.min(24,Math.max(0,p.h)));
       return `<div class="pday${isT?' today':''}${last?' last':''}${late?' late':''}${free?' free':''}"><b>${fday(x.d)}${isT?' · Hoy':''}</b><span>${fdm(x.d)}${w===0?' · desde las '+clock(p.sun):''}</span><em>${hm(x.h)}</em><span class="pl">Horas que voy a trabajar</span><input class="pin" type="number" inputmode="decimal" step="0.5" min="0" max="24" data-d="${iso}" placeholder="${nf(dflt,dflt%1?1:0)}" value="${typeof ov==='number'?ov:''}" aria-label="Horas del ${fday(x.d)} ${fdm(x.d)}">${late?'<span>Fuera del período</span>':''}${last?'<span>Último día</span>':''}</div>`}).join('')}
   $('#pl-stats').innerHTML=stats;$('#pl-stats').classList.toggle('hide',!stats);
   const S2=$('#pl-sum');S2.innerHTML=sum;S2.className='psum'+(cls?' '+cls:'');S2.classList.toggle('hide',!sum);
   $('#pl-list').innerHTML=list;$('#pl-list').classList.toggle('hide',!list);
+  {const rc=R.state==='ok'&&R.rec?recText(R):'',B=$('#pl-rec');B.innerHTML=rc?'✨ <b>Recomendación:</b> '+esc(rc):'';B.className='psum bad'+(rc?'':' hide')}
 }
 function planText(){const R=planCalc();if(R.state!=='ok')return '';
-  return '\n📅 Plan para llegar a la meta (faltan '+hm(R.need)+'):\n'+R.list.filter(x=>x.h>0).map(x=>'• '+fday(x.d)+' '+fdm(x.d)+' - '+hm(x.h)+(x.d.getDay()===0?' (desde las '+clock(planCfg().sun)+')':'')).join('\n')+'\n'}
+  return '\n📅 Plan para llegar a la meta (faltan '+hm(R.need)+'; tu plan suma '+hm(R.planned)+(R.end&&R.planned<R.need-1e-6?', te faltan '+hm(R.need-R.planned)+' más':'')+'):\n'+(R.rec?'✨ '+recText(R)+'\n':'')+R.list.filter(x=>x.h>0).map(x=>'• '+fday(x.d)+' '+fdm(x.d)+' - '+hm(x.h)+(x.d.getDay()===0?' (desde las '+clock(planCfg().sun)+')':'')).join('\n')+'\n'}
 $('#pl-h').oninput=e=>{const v=parseFloat(e.target.value);planCfg().h=isNaN(v)?0:Math.min(24,Math.max(0,v));save();planRender()};
 $('#pl-sun').oninput=e=>{const v=parseFloat(e.target.value);planCfg().sun=isNaN(v)?20:Math.min(24,Math.max(0,v));save();planRender()};
 $('#pl-from').onchange=e=>{planCfg().from=e.target.value;save();planRender()};
@@ -1051,6 +1068,34 @@ $('#pl-list').addEventListener('input',e=>{const t=e.target,k=t.dataset&&t.datas
   const n=$('#pl-list').querySelector('input[data-d="'+k+'"]');if(n){n.value=raw;n.focus()}});
 $('#pl-days').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=planCfg(),w=+b.dataset.w;p.d[w]=p.d[w]?0:1;save();planRender()});
 {const p=planCfg();$('#pl-h').value=p.h;$('#pl-sun').value=p.sun;$('#pl-from').value=p.from}
+
+// ===== Historial de metas + festejo =====
+function confetti(){
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const m=document.documentElement.dataset.style==='m',C=['#2563eb','#06b6d4','#60a5fa','#e2e8f0','#f59e0b'],IC=['heart','star','sparkle','flower','heart'];
+  for(let i=0;i<(m?60:46);i++){
+    const d=document.createElement('div');d.className='fx';d.style.left=(Math.random()*100)+'vw';d.style.top='-24px';
+    if(m){d.style.width=d.style.height=(6+Math.random()*6)+'px';d.style.background=C[i%C.length];d.style.borderRadius='2px'}
+    else d.innerHTML='<svg viewBox="0 0 24 24"><use href="#i-'+IC[i%IC.length]+'"/></svg>';
+    document.body.appendChild(d);
+    d.animate([{transform:'translate(0,0) rotate(0)',opacity:1},{transform:'translate('+(Math.random()*160-80)+'px,'+(innerHeight+50)+'px) rotate('+(Math.random()*720-360)+'deg)',opacity:.9}],
+      {duration:2200+Math.random()*1800,delay:Math.random()*700,easing:'cubic-bezier(.3,.2,.6,1)',fill:'backwards'}).onfinish=()=>d.remove()}}
+function histCheck(T){
+  const f=$('#ffrom').value,t=$('#fto').value,mo=$('#fmonth').value;
+  if(f||t||!mo||!(S.goal>0)||T.a<S.goal||!(S.fxOk||S.manual))return;
+  const k=mo+'|'+selIds().join(',');S.hist=S.hist||[];S.histX=S.histX||[];
+  if(S.histX.includes(k))return;
+  let h=S.hist.find(x=>x.k===k);const v={label:periodLabel(),goal:S.goal,ars:T.a,usd:T.u,hrs:T.ok};
+  if(!h){S.hist.push(Object.assign({k,date:today()},v));save();
+    toast('¡Superaste la meta! 🎉 Quedó en el historial');confetti()}
+  else if(h.goal!==v.goal||Math.round(h.ars)!==Math.round(v.ars)||h.label!==v.label){Object.assign(h,v);save()}}
+function histRender(){
+  const B=$('#hist');if(!B)return;const L=(S.hist||[]).slice().sort((a,b)=>b.date.localeCompare(a.date));
+  B.innerHTML=L.length?L.map(h=>`<div class="opt best"><div><div class="oh">🏆 ${esc(h.label)}<span class="tag best">Meta superada</span></div><div class="note">Superada el ${dmy(h.date)} · Meta ${ars(h.goal)}<br>Por encima de la meta: ${ars(h.ars-h.goal)} · ${hm(h.hrs)} confirmadas</div><div class="row" style="margin-top:8px"><button class="ghost sm" data-hd="${esc(h.k)}">🗑️ Quitar</button></div></div><div class="ores"><b>${ars(h.ars)}</b><span>${usd(h.usd)}</span></div></div>`).join('')
+    :'<p class="note">Todavía no hay metas superadas. Cuando superes una, la festejamos y queda guardada acá 🎉</p>'}
+$('#hist').addEventListener('click',async e=>{const b=e.target.closest('button[data-hd]');if(!b)return;const k=b.dataset.hd;
+  if(!await dlg({title:'Quitar del historial',text:'¿Quitar esta meta del historial?',ok:'Quitar',danger:1}))return;
+  S.hist=(S.hist||[]).filter(x=>x.k!==k);S.histX=S.histX||[];if(!S.histX.includes(k))S.histX.push(k);save();histRender()});
 
 // Texto / PDF
 function summaryText(){
@@ -1169,9 +1214,11 @@ function buildPdf(){
       else if(R.state==='closed')say('Este período ya cerró el '+fday(R.end)+' '+fdm(R.end)+'.',true,PEC);
       else if(R.state==='ok'){
         say('Te faltan '+hm(R.need)+' de trabajo · '+R.n+(R.n===1?' día':' días')+' · promedio '+hm(R.need/R.n)+' por día',true,IN);
+        say('Tu plan suma '+hm(R.planned)+(R.end?(R.planned>=R.need-1e-6?(R.planned-R.need>1e-6?' (te sobran '+hm(R.planned-R.need)+')':''):' y te faltan '+hm(R.need-R.planned)+' más para llegar'):''),false,MU);
         if(!R.end)say('Llegás a la meta el '+fday(R.last)+' '+fdm(R.last)+'.',true,PK);
         else if(R.fit)say('Llegás a la meta el '+fday(R.last)+' '+fdm(R.last)+(R.daysLeft>0?', '+R.daysLeft+(R.daysLeft===1?' día':' días')+' antes del cierre ('+fdm(R.end)+').':', justo el último día del período.'),true,OKC);
         else say('No llegás dentro del período: hasta el cierre ('+fdm(R.end)+') podés sumar '+hm(R.capEnd)+' y te faltarían '+hm(R.need-R.capEnd)+'.'+(R.hNeeded?' Necesitarías unas '+hm(R.hNeeded)+' por día.':''),true,PEC);
+        if(R.rec)say('Recomendación: '+recText(R),false,IN);
         py+=2;
         const LL=R.list.filter(x=>x.h>0),MAXC=48,L=LL.slice(0,MAXC),cols=4,gw=4,cw=(182-gw*(cols-1))/cols,ch=19,td=today();
         for(let r0=0;r0<L.length;r0+=cols){ensure(ch+3);
@@ -1633,7 +1680,7 @@ const setSt=t=>{$('#sy-st').textContent=t};
 const copyTxt=async t=>{try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}};
 function syUI(){const on=!!S.sid;$('#sy-off').classList.toggle('hide',on);$('#sy-on').classList.toggle('hide',!on);$('#sy-code').value=S.sid||'';
   setSt(on?(S.syT?'Conectado ✓ Última sincronización: '+S.syT:'Conectado.'):'Sin sincronizar: los datos viven solo en este dispositivo.')}
-function syApply(R){const d=R.d||{};['jobs','entries','goal','rate','fee','plan'].forEach(k=>{if(d[k]!==undefined)S[k]=d[k]});
+function syApply(R){const d=R.d||{};['jobs','entries','goal','rate','fee','plan','hist','histX'].forEach(k=>{if(d[k]!==undefined)S[k]=d[k]});
   S.entries.forEach(e=>{if(!e.job)e.job=S.jobs[0].id});if(!S.jobs.some(j=>j.id===S.cur))S.cur=S.jobs[0].id;
   S._h=dataStr();S.mt=S.rmt=+R.mt||Date.now();persist();jobsUI();sync();render()}
 async function syPush(){if(!S.sid||(S.mt||0)<=(S.rmt||0))return;
@@ -1685,7 +1732,7 @@ syUI();
 {const q=new URLSearchParams(location.search).get('sync');if(q&&/^[\w-]+$/.test(q)){history.replaceState(null,'',location.pathname);syConnect(q)}else if(S.sid)syncNow()}
 
 // Íconos propios: cambia los emojis por SVG
-(()=>{const M={"🌸": "flower", "🌙": "moon", "☀": "sun", "✨": "sparkle", "🎀": "bow", "💫": "refresh", "💖": "heart", "📄": "file", "📋": "copy", "📒": "book", "🧮": "calc", "✏": "pencil", "✍": "pencil", "💾": "save", "⏪": "rewind", "🗂": "folder", "⚡": "bolt", "📆": "calendar", "📅": "calendar", "⏱": "clock", "🕒": "clock", "💵": "dollar", "🇦🇷": "coin", "🎯": "target", "🎉": "sparkle", "🗑": "trash", "🌱": "sprout", "⚠": "warn", "💭": "sparkle", "⭐": "star"},R=/(🇦🇷|[🌸🌙☀✨🎀💫💖📄📋📒🧮✏✍💾⏪🗂⚡📆📅⏱🕒💵🎯🎉🗑🌱⚠💭⭐])\uFE0F?/gu;
+(()=>{const M={"🌸": "flower", "🌙": "moon", "☀": "sun", "✨": "sparkle", "🎀": "bow", "💫": "refresh", "💖": "heart", "📄": "file", "📋": "copy", "📒": "book", "🧮": "calc", "✏": "pencil", "✍": "pencil", "💾": "save", "⏪": "rewind", "🗂": "folder", "⚡": "bolt", "📆": "calendar", "📅": "calendar", "⏱": "clock", "🕒": "clock", "💵": "dollar", "🇦🇷": "coin", "🎯": "target", "🎉": "sparkle", "🗑": "trash", "🌱": "sprout", "⚠": "warn", "💭": "sparkle", "⭐": "star", "🏆": "crown"},R=/(🇦🇷|[🌸🌙☀✨🎀💫💖📄📋📒🧮✏✍💾⏪🗂⚡📆📅⏱🕒💵🎯🎉🗑🌱⚠💭⭐🏆])\uFE0F?/gu;
 const T=new RegExp(R.source,'u'),SV=n=>`<svg class="ic"><use href="#i-${n}"/></svg>`;
 function fix(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>/^(SCRIPT|STYLE|TEXTAREA|OPTION)$/.test(n.parentNode.nodeName)||!T.test(n.nodeValue)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});R.lastIndex=0;
 const a=[];while(w.nextNode())a.push(w.currentNode);
