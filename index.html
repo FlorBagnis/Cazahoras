@@ -991,7 +991,7 @@ function planEnd(){
 // horas máximas que podés hacer ese día (el domingo solo desde la hora configurada hasta las 24)
 const dayCap=(d,p,h)=>{const w=d.getDay();if(!p.d[w])return 0;return w===0?Math.min(h,Math.max(0,24-p.sun)):h};
 function planCalc(){
-  const p=planCfg(),T=totals(filtered()),diff=S.goal-T.a,e=effS(),R={p,diff,need:0,list:[],state:'ok'};
+  const p=planCfg(),T=totals(filtered()),diff=S.goal-T.a,e=effS(),R={p,diff,need:0,list:[],state:'ok',T,e};
   if(!(S.goal>0)){R.state='nogoal';return R}
   if(diff<=0){R.state='done';return R}
   if(!(e>0)||!(S.fx>0)){R.state='norate';return R}
@@ -1026,6 +1026,7 @@ function planCalc(){
       R.rec={days:el.filter(z=>z.x>0),left:Math.max(0,left),none:!el.length}}}
   return R;
 }
+const planMoney=R=>{const u=R.planned*R.e;return {u,a:u*S.fx,tu:R.T.u+u,ta:(R.T.u+u)*S.fx}};
 function recText(R){if(!R.rec)return '';const r=R.rec;
   if(r.none)return 'No hay días marcados para sumar horas: activá algún día o cargá horas en las fechas.';
   return 'Para llegar a la meta sumá horas extra, de a 1 hora más por día, solo en los días que trabajás (los días sin marcar no cuentan): '+
@@ -1043,7 +1044,9 @@ function planRender(){
     stats=stat('⏱️ Horas que te faltan',hm(R.need),nf(R.need)+' h')+
       stat('📅 Días de trabajo',R.n+(R.n===1?' día':' días'),'Promedio '+hm(R.need/R.n)+' por día')+
       stat('🕒 Horas de tu plan',hm(R.planned),R.end?(R.planned>=R.need-1e-6?'Te sobran '+hm(R.planned-R.need):'Te faltan '+hm(R.need-R.planned)):'Lo justo para la meta')+
-      stat('🎯 Llegás a la meta el',fday(R.last)+' '+fdm(R.last),R.end?'Cierre del período: '+fdm(R.end):'Sin fecha de cierre en este filtro');
+      stat('🎯 Llegás a la meta el',fday(R.last)+' '+fdm(R.last),R.end?'Cierre del período: '+fdm(R.end):'Sin fecha de cierre en este filtro')+
+      (()=>{const m=planMoney(R);return stat('💵 Plata de tu plan',usd(m.u),ars(m.a)+' · a $ '+nf(S.fx)+' por USDT')+
+        stat('🇦🇷 Total del período con tu plan',ars(m.ta),usd(m.tu)+' = lo ya confirmado + tu plan')})();
     if(!R.end)sum='Este filtro no tiene fecha de cierre, así que el plan arranca '+(p.from==='today'?'hoy':'mañana')+' y sigue hasta completar las horas.';
     else if(R.fit){cls='ok';sum='✅ Con este ritmo llegás a la meta el <b>'+fday(R.last)+' '+fdm(R.last)+'</b>'+(R.daysLeft>0?', '+R.daysLeft+(R.daysLeft===1?' día':' días')+' antes del cierre ('+fdm(R.end)+').':', justo el último día del período.')+' Tu plan suma <b>'+hm(R.planned)+'</b> y necesitás <b>'+hm(R.need)+'</b>'+(R.planned-R.need>1e-6?' (te sobran '+hm(R.planned-R.need)+').':'.')}
     else{cls='bad';sum='⚠️ Tu plan suma <b>'+hm(R.capEnd)+'</b> hasta el cierre ('+fdm(R.end)+') y necesitás <b>'+hm(R.need)+'</b>: te faltan <b>'+hm(R.need-R.capEnd)+'</b>. Para llegar tenés que hacer <b>'+hm(R.need-R.capEnd)+' más</b>'+
@@ -1057,7 +1060,7 @@ function planRender(){
   {const rc=R.state==='ok'&&R.rec?recText(R):'',B=$('#pl-rec');B.innerHTML=rc?'✨ <b>Recomendación:</b> '+esc(rc):'';B.className='psum bad'+(rc?'':' hide')}
 }
 function planText(){const R=planCalc();if(R.state!=='ok')return '';
-  return '\n📅 Plan para llegar a la meta (faltan '+hm(R.need)+'; tu plan suma '+hm(R.planned)+(R.end&&R.planned<R.need-1e-6?', te faltan '+hm(R.need-R.planned)+' más':'')+'):\n'+(R.rec?'✨ '+recText(R)+'\n':'')+R.list.filter(x=>x.h>0).map(x=>'• '+fday(x.d)+' '+fdm(x.d)+' - '+hm(x.h)+(x.d.getDay()===0?' (desde las '+clock(planCfg().sun)+')':'')).join('\n')+'\n'}
+  return '\n📅 Plan para llegar a la meta (faltan '+hm(R.need)+'; tu plan suma '+hm(R.planned)+' = '+usd(planMoney(R).u)+' = '+ars(planMoney(R).a)+' a $ '+nf(S.fx)+' (total del período con tu plan: '+ars(planMoney(R).ta)+')'+(R.end&&R.planned<R.need-1e-6?', te faltan '+hm(R.need-R.planned)+' más':'')+'):\n'+(R.rec?'✨ '+recText(R)+'\n':'')+R.list.filter(x=>x.h>0).map(x=>'• '+fday(x.d)+' '+fdm(x.d)+' - '+hm(x.h)+(x.d.getDay()===0?' (desde las '+clock(planCfg().sun)+')':'')).join('\n')+'\n'}
 $('#pl-h').oninput=e=>{const v=parseFloat(e.target.value);planCfg().h=isNaN(v)?0:Math.min(24,Math.max(0,v));save();planRender()};
 $('#pl-sun').oninput=e=>{const v=parseFloat(e.target.value);planCfg().sun=isNaN(v)?20:Math.min(24,Math.max(0,v));save();planRender()};
 $('#pl-from').onchange=e=>{planCfg().from=e.target.value;save();planRender()};
@@ -1215,6 +1218,7 @@ function buildPdf(){
       else if(R.state==='ok'){
         say('Te faltan '+hm(R.need)+' de trabajo · '+R.n+(R.n===1?' día':' días')+' · promedio '+hm(R.need/R.n)+' por día',true,IN);
         say('Tu plan suma '+hm(R.planned)+(R.end?(R.planned>=R.need-1e-6?(R.planned-R.need>1e-6?' (te sobran '+hm(R.planned-R.need)+')':''):' y te faltan '+hm(R.need-R.planned)+' más para llegar'):''),false,MU);
+        {const m=planMoney(R);say('Plata de tu plan: '+usd(m.u)+' = '+ars(m.a)+' (cotización $ '+nf(S.fx)+')  ·  Total del período con tu plan: '+ars(m.ta)+' ('+usd(m.tu)+')',false,MU)}
         if(!R.end)say('Llegás a la meta el '+fday(R.last)+' '+fdm(R.last)+'.',true,PK);
         else if(R.fit)say('Llegás a la meta el '+fday(R.last)+' '+fdm(R.last)+(R.daysLeft>0?', '+R.daysLeft+(R.daysLeft===1?' día':' días')+' antes del cierre ('+fdm(R.end)+').':', justo el último día del período.'),true,OKC);
         else say('No llegás dentro del período: hasta el cierre ('+fdm(R.end)+') podés sumar '+hm(R.capEnd)+' y te faltarían '+hm(R.need-R.capEnd)+'.'+(R.hNeeded?' Necesitarías unas '+hm(R.hNeeded)+' por día.':''),true,PEC);
