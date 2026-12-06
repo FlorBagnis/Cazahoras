@@ -183,6 +183,12 @@ button:active{transform:scale(.92,.88)!important;box-shadow:0 2px 6px rgba(247,1
 .pday.today{border-color:var(--pink);box-shadow:0 0 0 3px rgba(247,130,177,.2)}
 .pday.last{background:linear-gradient(135deg,var(--inp),var(--pink2));border-color:var(--pink)}
 .pday.late{border-style:dashed;opacity:.8}
+.pday.free{opacity:.75}
+.pday .pin{margin-top:6px;padding:7px 12px;min-height:38px;font-size:.85rem;border-radius:999px;min-width:0}
+.pday .pl{margin-top:4px;font-size:.66rem;font-weight:700;color:var(--mute)}
+html[data-style=m] .pday .pin{border-radius:10px}
+@media(max-width:680px){.pday .pin{font-size:16px;min-height:44px}.plist{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:380px){.plist{grid-template-columns:minmax(0,1fr)}}
 html[data-style=m] .plan{border-radius:16px}
 html[data-style=m] .plan h3{font-family:'Space Grotesk',Inter,system-ui,sans-serif;letter-spacing:-.015em}
 html[data-style=m] .pday{border-radius:12px}
@@ -570,8 +576,9 @@ button,.dd-btn,.cal-d,.cal-b,.cal-n,.dd-opt{touch-action:manipulation}
   <div class="note" id="paytxt" style="margin-top:6px"></div>
   <div class="plan" id="plan">
     <h3>📅 Plan para llegar a la meta</h3>
+    <p class="note" style="margin:-4px 0 12px">Cada día tiene su casillero: cargá las horas que vas a trabajar en esa fecha. Si lo dejás vacío, usa el ritmo general de abajo. El plan se recalcula solo y te marca el último día.</p>
     <div class="plancfg">
-      <div><label>Horas por día</label><input id="pl-h" type="number" step="0.5" min="0" max="24"></div>
+      <div><label>Ritmo general (horas por día)</label><input id="pl-h" type="number" step="0.5" min="0" max="24"></div>
       <div><label>Domingo: empiezo a las (hs)</label><input id="pl-sun" type="number" step="0.5" min="0" max="24"></div>
       <div><label>Empezar a contar desde</label><select id="pl-from"><option value="today">Hoy</option><option value="tomorrow">Mañana</option></select></div>
     </div>
@@ -732,7 +739,7 @@ if(!S.jobs||!S.jobs.length){S.jobs=[{id:'j1',name:'Mi trabajo',rate:S.rate,fee:S
 S.entries.forEach(e=>{if(!e.job)e.job=S.jobs[0].id});
 if(!S.jobs.some(j=>j.id===S.cur))S.cur=S.jobs[0].id;
 const persist=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
-const syncData=()=>({jobs:S.jobs,entries:S.entries,goal:S.goal,rate:S.rate,fee:S.fee});
+const syncData=()=>({jobs:S.jobs,entries:S.entries,goal:S.goal,rate:S.rate,fee:S.fee,plan:S.plan});
 const dataStr=()=>JSON.stringify(syncData());
 let _pt=null;
 const save=()=>{try{const d=dataStr();if(d!==S._h){S._h=d;S.mt=Date.now()}}catch(e){}persist();if(S.sid){clearTimeout(_pt);_pt=setTimeout(syPush,1200)}};
@@ -963,7 +970,7 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
 // ===== Plan de horas para llegar a la meta =====
 const PD=[['Lun',1],['Mar',2],['Mié',3],['Jue',4],['Vie',5],['Sáb',6],['Dom',0]];
 function planCfg(){const p=S.plan=S.plan||{};if(typeof p.h!=='number')p.h=8;if(typeof p.sun!=='number')p.sun=20;
-  if(!Array.isArray(p.d)||p.d.length!==7)p.d=[1,1,1,1,1,1,1];if(p.from!=='tomorrow')p.from='today';return p}
+  if(!Array.isArray(p.d)||p.d.length!==7)p.d=[1,1,1,1,1,1,1];if(!p.o||typeof p.o!=='object'||Array.isArray(p.o))p.o={};if(p.from!=='tomorrow')p.from='today';return p}
 const isoD=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const fday=d=>{const t=d.toLocaleDateString('es-AR',{weekday:'long'});return t[0].toUpperCase()+t.slice(1)};
 const fdm=d=>String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0');
@@ -986,18 +993,20 @@ function planCalc(){
   const h=Math.min(24,Math.max(0,p.h)),t0=new Date();t0.setHours(0,0,0,0);
   const start=new Date(t0);if(p.from==='tomorrow')start.setDate(start.getDate()+1);
   R.start=start;R.end=planEnd();
-  let week=0;for(let w=0;w<7;w++)week+=dayCap(new Date(2024,0,7+w),p,h);   // 7/1/2024 es domingo
-  if(!(week>0)){R.state='nocap';return R}
   if(R.end&&R.end<start){R.state='closed';return R}
   // horas que ya cargaste hoy (se descuentan de la capacidad de hoy)
   const ids=selIds(),logged=p.from==='today'?S.entries.filter(x=>x.date===isoD(t0)&&ids.includes(J(x.job).id)).reduce((a,x)=>a+hrs(x),0):0;
-  const cap=(d,i,hh)=>{let c=dayCap(d,p,hh);if(i===0&&p.from==='today')c=Math.max(0,c-logged);return c};
-  let rem=R.need;const d=new Date(start);
+  // si cargaste horas para esa fecha se usan esas; si no, el ritmo general
+  const cap=(d,i,hh)=>{const o=p.o[isoD(d)];if(typeof o==='number')return Math.max(0,Math.min(o,d.getDay()===0?Math.max(0,24-p.sun):24));
+    let c=dayCap(d,p,hh);if(i===0&&p.from==='today')c=Math.max(0,c-logged);return c};
+  let rem=R.need;const d=new Date(start);let lastE=null;
   for(let g=0;g<400&&rem>1e-6;g++,d.setDate(d.getDate()+1)){
-    const c=cap(d,g,h);if(c<=0)continue;
-    const x=Math.min(c,rem);R.list.push({d:new Date(d),h:x});rem-=x}
-  if(rem>1e-6){R.state='nocap';return R}
-  R.last=R.list[R.list.length-1].d;R.n=R.list.length;
+    const c=cap(d,g,h),x=Math.min(c,rem);
+    const it={d:new Date(d),h:x,c};R.list.push(it);if(x>0)lastE=it;rem-=x}
+  if(rem>1e-6||!lastE){R.state='nocap';return R}
+  // los días que quedan hasta el cierre también se muestran, para poder cargarles horas
+  if(R.end)for(let g=R.list.length;d<=R.end&&g<400;g++,d.setDate(d.getDate()+1))R.list.push({d:new Date(d),h:0,c:cap(d,g,h)});
+  R.lastE=lastE;R.last=lastE.d;R.n=R.list.filter(x=>x.h>0).length;
   if(R.end){
     const total=hh=>{let s=0,i=0;for(const q=new Date(start);q<=R.end;q.setDate(q.getDate()+1),i++)s+=cap(q,i,hh);return s};
     R.fit=R.last<=R.end;R.capEnd=total(h);R.daysLeft=Math.round((R.end-R.last)/864e5);
@@ -1013,7 +1022,7 @@ function planRender(){
   if(R.state==='nogoal')sum='Definí una meta objetivo en Configuración para armar tu plan.';
   else if(R.state==='done'){sum='🎉 ¡Ya llegaste a la meta! No necesitás más horas.';cls='ok'}
   else if(R.state==='norate')sum='Revisá la tarifa y la cotización: sin eso no puedo calcular las horas.';
-  else if(R.state==='nocap')sum='Con esos días y horas no alcanza para armar el plan. Activá más días o poné más horas por día.';
+  else if(R.state==='nocap')sum='Con esos días y horas no alcanza para armar el plan. Activá más días, poné más horas por día o cargá horas en las fechas.';
   else if(R.state==='closed')sum='Este período ya cerró el <b>'+fday(R.end)+' '+fdm(R.end)+'</b>. Elegí el período actual en Registros para planificar.';
   else{
     stats=stat('⏱️ Horas que te faltan',hm(R.need),nf(R.need)+' h')+
@@ -1023,17 +1032,23 @@ function planRender(){
     else if(R.fit){cls='ok';sum='✅ Con este ritmo llegás a la meta el <b>'+fday(R.last)+' '+fdm(R.last)+'</b>'+(R.daysLeft>0?', '+R.daysLeft+(R.daysLeft===1?' día':' días')+' antes del cierre ('+fdm(R.end)+').':', justo el último día del período.')}
     else{cls='bad';sum='⚠️ Con este ritmo no llegás dentro del período: hasta el cierre ('+fdm(R.end)+') podés sumar <b>'+hm(R.capEnd)+'</b> y te faltarían <b>'+hm(R.need-R.capEnd)+'</b>. '+
       (R.hNeeded?'Para llegar a tiempo necesitás unas <b>'+hm(R.hNeeded)+' por día</b>.':'Ni trabajando 24 h por día alcanzaría.')+' Abajo ves cómo seguiría el plan después del cierre.'}
-    list=R.list.map((x,i)=>{const w=x.d.getDay(),isT=isoD(x.d)===td,late=R.end&&x.d>R.end,last=i===R.list.length-1;
-      return `<div class="pday${isT?' today':''}${last?' last':''}${late?' late':''}"><b>${fday(x.d)}${isT?' · Hoy':''}</b><span>${fdm(x.d)}${w===0?' · '+clock(p.sun)+' a '+clock(p.sun+x.h):''}</span><em>${hm(x.h)}</em>${late?'<span>Fuera del período</span>':''}${last?'<span>Último día</span>':''}</div>`}).join('')}
+    list=R.list.map(x=>{const w=x.d.getDay(),iso=isoD(x.d),isT=iso===td,late=R.end&&x.d>R.end,last=x===R.lastE,ov=p.o[iso],free=x.h<=0&&!last;
+      const dflt=dayCap(x.d,p,Math.min(24,Math.max(0,p.h)));
+      return `<div class="pday${isT?' today':''}${last?' last':''}${late?' late':''}${free?' free':''}"><b>${fday(x.d)}${isT?' · Hoy':''}</b><span>${fdm(x.d)}${w===0?' · desde las '+clock(p.sun):''}</span><em>${hm(x.h)}</em><span class="pl">Horas que voy a trabajar</span><input class="pin" type="number" inputmode="decimal" step="0.5" min="0" max="24" data-d="${iso}" placeholder="${nf(dflt,dflt%1?1:0)}" value="${typeof ov==='number'?ov:''}" aria-label="Horas del ${fday(x.d)} ${fdm(x.d)}">${late?'<span>Fuera del período</span>':''}${last?'<span>Último día</span>':''}</div>`}).join('')}
   $('#pl-stats').innerHTML=stats;$('#pl-stats').classList.toggle('hide',!stats);
   const S2=$('#pl-sum');S2.innerHTML=sum;S2.className='psum'+(cls?' '+cls:'');S2.classList.toggle('hide',!sum);
   $('#pl-list').innerHTML=list;$('#pl-list').classList.toggle('hide',!list);
 }
 function planText(){const R=planCalc();if(R.state!=='ok')return '';
-  return '\n📅 Plan para llegar a la meta (faltan '+hm(R.need)+'):\n'+R.list.map(x=>'• '+fday(x.d)+' '+fdm(x.d)+' - '+hm(x.h)+(x.d.getDay()===0?' (desde las '+clock(planCfg().sun)+')':'')).join('\n')+'\n'}
+  return '\n📅 Plan para llegar a la meta (faltan '+hm(R.need)+'):\n'+R.list.filter(x=>x.h>0).map(x=>'• '+fday(x.d)+' '+fdm(x.d)+' - '+hm(x.h)+(x.d.getDay()===0?' (desde las '+clock(planCfg().sun)+')':'')).join('\n')+'\n'}
 $('#pl-h').oninput=e=>{const v=parseFloat(e.target.value);planCfg().h=isNaN(v)?0:Math.min(24,Math.max(0,v));save();planRender()};
 $('#pl-sun').oninput=e=>{const v=parseFloat(e.target.value);planCfg().sun=isNaN(v)?20:Math.min(24,Math.max(0,v));save();planRender()};
 $('#pl-from').onchange=e=>{planCfg().from=e.target.value;save();planRender()};
+$('#pl-list').addEventListener('input',e=>{const t=e.target,k=t.dataset&&t.dataset.d;if(!k)return;
+  const p=planCfg(),raw=t.value,v=parseFloat(raw);
+  if(raw===''||isNaN(v))delete p.o[k];else p.o[k]=Math.min(24,Math.max(0,v));
+  save();planRender();
+  const n=$('#pl-list').querySelector('input[data-d="'+k+'"]');if(n){n.value=raw;n.focus()}});
 $('#pl-days').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=planCfg(),w=+b.dataset.w;p.d[w]=p.d[w]?0:1;save();planRender()});
 {const p=planCfg();$('#pl-h').value=p.h;$('#pl-sun').value=p.sun;$('#pl-from').value=p.from}
 
@@ -1158,9 +1173,9 @@ function buildPdf(){
         else if(R.fit)say('Llegás a la meta el '+fday(R.last)+' '+fdm(R.last)+(R.daysLeft>0?', '+R.daysLeft+(R.daysLeft===1?' día':' días')+' antes del cierre ('+fdm(R.end)+').':', justo el último día del período.'),true,OKC);
         else say('No llegás dentro del período: hasta el cierre ('+fdm(R.end)+') podés sumar '+hm(R.capEnd)+' y te faltarían '+hm(R.need-R.capEnd)+'.'+(R.hNeeded?' Necesitarías unas '+hm(R.hNeeded)+' por día.':''),true,PEC);
         py+=2;
-        const MAXC=48,L=R.list.slice(0,MAXC),cols=4,gw=4,cw=(182-gw*(cols-1))/cols,ch=19,td=today();
+        const LL=R.list.filter(x=>x.h>0),MAXC=48,L=LL.slice(0,MAXC),cols=4,gw=4,cw=(182-gw*(cols-1))/cols,ch=19,td=today();
         for(let r0=0;r0<L.length;r0+=cols){ensure(ch+3);
-          for(let c=0;c<cols&&r0+c<L.length;c++){const idx=r0+c,x=L[idx],cx=14+c*(cw+gw),w=x.d.getDay(),isT=isoD(x.d)===td,last=idx===R.list.length-1,late=R.end&&x.d>R.end;
+          for(let c=0;c<cols&&r0+c<L.length;c++){const idx=r0+c,x=L[idx],cx=14+c*(cw+gw),w=x.d.getDay(),isT=isoD(x.d)===td,last=x===R.lastE,late=R.end&&x.d>R.end;
             fill(last?LP:CARD);line(isT||last?PK:BR);doc.setLineWidth(isT?.9:.4);if(late)doc.setLineDashPattern([1.2,1],0);
             doc.roundedRect(cx,py,cw,ch,RC,RC,'FD');if(late)doc.setLineDashPattern([],0);
             doc.setFont('helvetica','bold');doc.setFontSize(8);ink(IN);doc.text(fday(x.d),cx+4,py+6.4);
@@ -1169,7 +1184,7 @@ function buildPdf(){
             const tag=isT?'HOY':last?'ÚLTIMO DÍA':late?'FUERA DE PERÍODO':'';
             if(tag){doc.setFont('helvetica','bold');doc.setFontSize(5);const tw=doc.getTextWidth(tag)+4;fill(late?BR:PK);doc.roundedRect(cx+cw-tw-2.5,py+2.4,tw,4,M?1:2,M?1:2,'F');ink(late?IN:WH);doc.text(tag,cx+cw-tw/2-2.5,py+5.2,{align:'center'})}}
           py+=ch+3}
-        if(R.list.length>MAXC)say('... y el plan sigue hasta el '+fday(R.last)+' '+fdm(R.last)+'.',false,MU)}
+        if(LL.length>MAXC)say('... y el plan sigue hasta el '+fday(R.last)+' '+fdm(R.last)+'.',false,MU)}
       py+=4}
     return py;
   };
@@ -1618,7 +1633,7 @@ const setSt=t=>{$('#sy-st').textContent=t};
 const copyTxt=async t=>{try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}};
 function syUI(){const on=!!S.sid;$('#sy-off').classList.toggle('hide',on);$('#sy-on').classList.toggle('hide',!on);$('#sy-code').value=S.sid||'';
   setSt(on?(S.syT?'Conectado ✓ Última sincronización: '+S.syT:'Conectado.'):'Sin sincronizar: los datos viven solo en este dispositivo.')}
-function syApply(R){const d=R.d||{};['jobs','entries','goal','rate','fee'].forEach(k=>{if(d[k]!==undefined)S[k]=d[k]});
+function syApply(R){const d=R.d||{};['jobs','entries','goal','rate','fee','plan'].forEach(k=>{if(d[k]!==undefined)S[k]=d[k]});
   S.entries.forEach(e=>{if(!e.job)e.job=S.jobs[0].id});if(!S.jobs.some(j=>j.id===S.cur))S.cur=S.jobs[0].id;
   S._h=dataStr();S.mt=S.rmt=+R.mt||Date.now();persist();jobsUI();sync();render()}
 async function syPush(){if(!S.sid||(S.mt||0)<=(S.rmt||0))return;
