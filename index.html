@@ -1402,10 +1402,22 @@ document.querySelectorAll('select').forEach(enhance);})();
     const m=S.style==='m';toast(S.anim?(m?'Animación activada':'Animación activada ✨'):(m?'Animación en pausa':'Animación en pausa 🌙'))};
   applyAnim();})();
 
-// Sincronización PC <-> celular (código en jsonblob.com, sin cuentas)
-const SYAPI='https://jsonblob.com/api/jsonBlob/';
+// Sincronización PC <-> celular (código en un servicio gratuito, sin cuentas)
 let syBusy=false;
 const syHdr={'Content-Type':'application/json',Accept:'application/json'};
+const syOk=r=>{if(!r.ok)throw new Error('HTTP '+r.status)};
+const SYP={
+ jb:{n:'jsonblob',
+  async make(R){const r=await fetch('https://jsonblob.com/api/jsonBlob',{method:'POST',headers:syHdr,body:JSON.stringify(R)});syOk(r);
+    const loc=r.headers.get('Location')||r.headers.get('X-jsonblob');if(!loc)throw new Error('no se pudo leer el código');return loc.split('/').pop()},
+  async read(id){const r=await fetch('https://jsonblob.com/api/jsonBlob/'+id,{headers:{Accept:'application/json'},cache:'no-store'});syOk(r);return r.json()},
+  async write(id,R){const r=await fetch('https://jsonblob.com/api/jsonBlob/'+id,{method:'PUT',headers:syHdr,body:JSON.stringify(R)});syOk(r)}},
+ ra:{n:'restful-api',
+  async make(R){const r=await fetch('https://api.restful-api.dev/objects',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'cazahoras',data:R})});syOk(r);const j=await r.json();if(!j||!j.id)throw new Error('sin código');return j.id},
+  async read(id){const r=await fetch('https://api.restful-api.dev/objects/'+id,{cache:'no-store'});syOk(r);return (await r.json()).data},
+  async write(id,R){const r=await fetch('https://api.restful-api.dev/objects/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'cazahoras',data:R})});syOk(r)}}
+};
+const syParse=c=>{const m=/^(jb|ra)-([\w-]+)$/.exec(c||'');return m?{k:m[1],id:m[2]}:{k:'jb',id:c}};
 const syTime=()=>new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
 const setSt=t=>{$('#sy-st').textContent=t};
 const copyTxt=async t=>{try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}};
@@ -1415,30 +1427,31 @@ function syApply(R){const d=R.d||{};['jobs','entries','goal','rate','fee'].forEa
   S.entries.forEach(e=>{if(!e.job)e.job=S.jobs[0].id});if(!S.jobs.some(j=>j.id===S.cur))S.cur=S.jobs[0].id;
   S._h=dataStr();S.mt=S.rmt=+R.mt||Date.now();persist();jobsUI();sync();render()}
 async function syPush(){if(!S.sid||(S.mt||0)<=(S.rmt||0))return;
-  try{const r=await fetch(SYAPI+S.sid,{method:'PUT',headers:syHdr,body:JSON.stringify({mt:S.mt,d:syncData()})});if(!r.ok)throw 0;
+  try{const {k,id}=syParse(S.sid);await SYP[k].write(id,{mt:S.mt,d:syncData()});
     S.rmt=S.mt;S.syT=syTime();persist();syUI()}catch(e){setSt('Sin conexión: se guarda en la nube cuando vuelva internet.')}}
 async function syncNow(){if(!S.sid||syBusy)return;syBusy=true;
-  try{const r=await fetch(SYAPI+S.sid,{headers:{Accept:'application/json'},cache:'no-store'});if(!r.ok)throw 0;const R=await r.json();
+  try{const {k,id}=syParse(S.sid),R=await SYP[k].read(id);if(!R)throw 0;
     const rm=+R.mt||0;
     if(rm>(S.mt||0)){syApply(R);S.syT=syTime();persist();syUI();toast('Datos actualizados desde la nube')}
     else if((S.mt||0)>rm){syBusy=false;await syPush();return}
     else{S.syT=syTime();persist();syUI()}
   }catch(e){setSt('Sin conexión: se sincroniza cuando vuelva internet.')}
   syBusy=false}
-async function syConnect(id){setSt('Conectando…');
-  try{const r=await fetch(SYAPI+id,{headers:{Accept:'application/json'},cache:'no-store'});if(!r.ok)throw 0;const R=await r.json();if(!R||!R.d)throw 0;
-    if(S.entries.length&&S.sid!==id&&!await dlg({title:'Conectar con el código',text:'Los datos de este dispositivo se reemplazan por los de la nube ('+(R.d.entries||[]).length+' registros). ¿Seguimos?',ok:'Reemplazar',danger:1})){syUI();return}
-    S.sid=id;syApply(R);S.syT=syTime();persist();syUI();toast('¡Conectado!')}
-  catch(e){syUI();setSt('No pude conectar: revisá el código y tu conexión.');toast('No pude conectar')}}
+async function syConnect(code){setSt('Conectando…');
+  try{const {k,id}=syParse(code),R=await SYP[k].read(id);if(!R||!R.d)throw new Error('código inexistente');
+    const sid=k+'-'+id;
+    if(S.entries.length&&S.sid!==sid&&!await dlg({title:'Conectar con el código',text:'Los datos de este dispositivo se reemplazan por los de la nube ('+(R.d.entries||[]).length+' registros). ¿Seguimos?',ok:'Reemplazar',danger:1})){syUI();return}
+    S.sid=sid;syApply(R);S.syT=syTime();persist();syUI();toast('¡Conectado!')}
+  catch(e){syUI();setSt('No pude conectar ('+(e.message||e)+'). Revisá el código y tu conexión.');toast('No pude conectar')}}
 async function syImport(str){let d;
   try{d=JSON.parse(decodeURIComponent(escape(atob(str.slice(5)))));if(!d||!d.jobs)throw 0}catch(e){return toast('Esos datos no son válidos')}
   if(S.entries.length&&!await dlg({title:'Importar datos',text:'Los datos de este dispositivo se reemplazan por los copiados ('+(d.entries||[]).length+' registros). ¿Seguimos?',ok:'Reemplazar',danger:1}))return;
   syApply({mt:Date.now(),d});toast('Datos importados')}
-$('#sy-new').onclick=async()=>{setSt('Creando código…');S.mt=S.mt||Date.now();S._h=dataStr();
-  try{const r=await fetch(SYAPI.slice(0,-1),{method:'POST',headers:syHdr,body:JSON.stringify({mt:S.mt,d:syncData()})});
-    const loc=r.headers.get('Location');if(!r.ok||!loc)throw 0;
-    S.sid=loc.split('/').pop();S.rmt=S.mt;S.syT=syTime();persist();syUI();toast('Código creado')}
-  catch(e){syUI();setSt('No pude crear el código automático. Usá "Copiar mis datos" para pasar todo a mano.');toast('No pude crear el código')}};
+$('#sy-new').onclick=async()=>{setSt('Creando código…');S.mt=S.mt||Date.now();S._h=dataStr();const R={mt:S.mt,d:syncData()},errs=[];
+  for(const k of ['jb','ra']){
+    try{const id=await SYP[k].make(R);S.sid=k+'-'+id;S.rmt=S.mt;S.syT=syTime();persist();syUI();toast('Código creado');return}
+    catch(e){errs.push(SYP[k].n+': '+(e.message||e))}}
+  syUI();setSt('No pude crear el código ('+errs.join(' · ')+'). Mientras tanto usá "Copiar mis datos" para pasar todo a mano.');toast('No pude crear el código')};
 $('#sy-use').onclick=()=>{const v=$('#sy-in').value.trim();if(!v)return toast('Pegá un código primero');
   if(v.startsWith('CZH1:'))return syImport(v);
   const m=/[?&]sync=([\w-]+)/.exec(v)||/^([\w-]{8,})$/.exec(v);if(!m)return toast('No reconozco ese código');
